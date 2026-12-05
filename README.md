@@ -69,6 +69,7 @@ npm run db:migrate  # Apply Drizzle migrations to backend/weather.db
 | `POST` | `/api/locations`             | Create a location              |
 | `GET`  | `/api/locations/:id`         | Get a single location          |
 | `POST` | `/api/locations/:id/refresh` | Refresh weather for a location |
+| `DELETE` | `/api/locations/:id`       | Delete a location (204, or 404 if it does not exist) |
 
 Create a location:
 
@@ -82,6 +83,12 @@ Refresh weather:
 
 ```bash
 curl -s -X POST http://weather-starter.localhost:1355/api/locations/1/refresh
+```
+
+Delete a location:
+
+```bash
+curl -s -i -X DELETE http://weather-starter.localhost:1355/api/locations/1
 ```
 
 ## Data Flow

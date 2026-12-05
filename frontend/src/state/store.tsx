@@ -3,6 +3,7 @@ import {
   listLocations,
   createLocation,
   refreshLocation,
+  deleteLocation,
   logInteraction,
 } from '../api';
 import type { CreateLocationPayload, Location, ProviderProps, StoreValue } from '../types';
@@ -15,6 +16,7 @@ export function StoreProvider({ children }: ProviderProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshingId, setRefreshingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const load = useCallback(async (): Promise<Location[]> => {
@@ -93,12 +95,40 @@ export function StoreProvider({ children }: ProviderProps) {
     [load],
   );
 
+  const remove = useCallback(
+    async (id: number) => {
+      setDeletingId(id);
+      setError(null);
+      logInteraction('location_delete_clicked', { locationId: id });
+      try {
+        await deleteLocation(id);
+        setLocations((current) => current.filter((l) => l.id !== id));
+        // effectiveSelectedId falls back to the first remaining location if this was selected.
+        setSelectedId((current) => (current === id ? null : current));
+        logInteraction('location_deleted', { locationId: id });
+      } catch (err) {
+        setError(err);
+        logInteraction('location_delete_failed', {
+          locationId: id,
+          error: err instanceof Error ? err.message : 'Unknown error',
+        });
+        // The list may be stale (e.g. already deleted elsewhere), so resync before surfacing the error.
+        await load();
+        throw err;
+      } finally {
+        setDeletingId(null);
+      }
+    },
+    [load],
+  );
+
   const value: StoreValue = {
     locations,
     selectedId: effectiveSelectedId,
     isAdding,
     isLoading,
     refreshingId,
+    deletingId,
     error,
     select: setSelectedId,
     setAdding: (nextIsAdding) => {
@@ -107,6 +137,7 @@ export function StoreProvider({ children }: ProviderProps) {
     },
     create,
     refresh,
+    remove,
   };
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

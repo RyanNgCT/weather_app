@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { useStore } from '../state/store';
-import { CloudIcon, HomeIcon } from './icons';
+import { CloseIcon, CloudIcon, HomeIcon } from './icons';
 import { formatTemperature, formatTime } from './format';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import type { Location } from '../types';
 
 interface SidebarCardProps {
@@ -10,8 +11,10 @@ interface SidebarCardProps {
 }
 
 export function SidebarCard({ location, isHome }: SidebarCardProps) {
-  const { selectedId, select } = useStore();
+  const { selectedId, select, remove, deletingId } = useStore();
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const isSelected = selectedId === location.id;
+  const isDeleting = deletingId === location.id;
   const observed = formatTime(location.weather.observed_at);
   const area =
     location.weather.area || `${location.latitude.toFixed(3)}, ${location.longitude.toFixed(3)}`;
@@ -21,6 +24,16 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
   const low = formatTemperature(location.weather.forecast_low_c);
 
   const onSelect = () => select(location.id);
+  const onDelete = async (event: MouseEvent<HTMLButtonElement>) => {
+    // Keep the click from bubbling up to the card and selecting it.
+    event.stopPropagation();
+    setDeleteError(null);
+    try {
+      await remove(location.id);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Could not delete location');
+    }
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
     if (event.key === 'Enter' || event.key === ' ') {
@@ -35,12 +48,22 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
       onClick={onSelect}
       onKeyDown={onKeyDown}
       aria-pressed={isSelected}
-      className={`relative w-full cursor-pointer overflow-hidden rounded-2xl border text-left backdrop-blur-xl transition ${
+      className={`group relative w-full cursor-pointer overflow-hidden rounded-2xl border text-left backdrop-blur-xl transition ${
         isSelected
           ? 'border-white/30 bg-white/20 shadow-lg shadow-black/20'
           : 'border-white/10 bg-white/[0.07] hover:bg-white/[0.12]'
-      }`}
+      } ${isDeleting ? 'pointer-events-none opacity-50' : ''}`}
     >
+      <button
+        type="button"
+        onClick={(event) => void onDelete(event)}
+        disabled={isDeleting}
+        aria-label={`Delete ${area}`}
+        title="Delete location"
+        className="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-white/60 transition hover:bg-white/20 hover:text-white focus-visible:bg-white/20 focus-visible:text-white disabled:cursor-not-allowed"
+      >
+        <CloseIcon className="h-3 w-3" />
+      </button>
       <div className="flex items-start justify-between gap-3 px-4 pt-3">
         <div className="min-w-0">
           <div className="truncate text-lg font-semibold leading-tight text-white">{area}</div>
@@ -59,7 +82,8 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
             )}
           </div>
         </div>
-        <div className="text-3xl font-light tabular-nums text-white/90">{temperature}</div>
+        {/* mt-3 keeps the temperature clear of the delete cross in the top-right corner */}
+        <div className="mt-3 text-3xl font-light tabular-nums text-white/90">{temperature}</div>
       </div>
       <div className="mt-3 flex items-center justify-between border-t border-white/10 px-4 py-2 text-xs">
         <div className="flex items-center gap-2 text-white/80">
@@ -70,6 +94,14 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
           H:{high} L:{low}
         </div>
       </div>
+      {deleteError && (
+        <p
+          role="alert"
+          className="border-t border-red-300/30 bg-red-500/15 px-4 py-1.5 text-xs text-red-100"
+        >
+          {deleteError}
+        </p>
+      )}
     </div>
   );
 }

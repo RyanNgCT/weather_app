@@ -119,6 +119,70 @@ const pm25Payload = airQualityPayload(
   '2026-12-06T12:35:00+08:00',
 );
 
+// Shaped like the live GET /v2/real-time/api/twenty-four-hr-forecast response. The regional text
+// differs per period and per region so a test can tell which one was picked.
+function regionalPeriod(
+  text: string,
+  regions: Record<string, string>,
+  start: string,
+  end: string,
+) {
+  return {
+    regions: Object.fromEntries(Object.entries(regions).map(([name, t]) => [name, { code: 'XX', text: t }])),
+    timePeriod: { text, start, end },
+  };
+}
+
+const twentyFourHourPayload = {
+  code: 0,
+  data: {
+    records: [
+      {
+        date: '2026-12-06',
+        timestamp: '2026-12-06T11:32:00+08:00',
+        updatedTimestamp: '2026-12-06T11:41:16+08:00',
+        general: {
+          validPeriod: { text: '12 PM 6 Dec to 12 PM 7 Dec' },
+          temperature: { high: 35, low: 25, unit: 'Degrees Celsius' },
+          relativeHumidity: { high: 95, low: 60, unit: 'Percentage' },
+          forecast: { code: 'TL', text: 'Thundery Showers' },
+        },
+        periods: [
+          regionalPeriod(
+            'Midday to 6 pm 06 Dec',
+            { east: 'Thundery Showers', west: 'Showers', north: 'Cloudy', south: 'Fair', central: 'Light Rain' },
+            '2026-12-06T12:00:00+08:00',
+            '2026-12-06T18:00:00+08:00',
+          ),
+          regionalPeriod(
+            '6 pm 06 Dec to 6 am 07 Dec',
+            { east: 'Cloudy', west: 'Cloudy', north: 'Cloudy', south: 'Cloudy', central: 'Fair (Night)' },
+            '2026-12-06T18:00:00+08:00',
+            '2026-12-07T06:00:00+08:00',
+          ),
+        ],
+      },
+    ],
+  },
+  errorMsg: '',
+};
+
+// Shaped like the live GET https://api.data.gov.sg/v1/environment/4-day-weather-forecast response.
+const fourDayPayload = {
+  items: [
+    {
+      update_timestamp: '2026-12-06T05:11:16+08:00',
+      timestamp: '2026-12-06T05:02:00+08:00',
+      forecasts: [
+        { date: '2026-12-07', forecast: 'Afternoon thundery showers', temperature: { high: 34, low: 24 } },
+        { date: '2026-12-08', forecast: 'Fair and warm', temperature: { high: 33, low: 25 } },
+        { date: '2026-12-09', forecast: 'Cloudy', temperature: { high: 32, low: 24 } },
+        { date: '2026-12-10', forecast: 'Light rain', temperature: { high: 31, low: 23 } },
+      ],
+    },
+  ],
+};
+
 type Fixtures = Record<string, unknown>;
 
 function defaultFixtures(): Fixtures {
@@ -132,6 +196,8 @@ function defaultFixtures(): Fixtures {
     uv: uvPayload,
     psi: psiPayload,
     pm25: pm25Payload,
+    'twenty-four-hr-forecast': twentyFourHourPayload,
+    '4-day-weather-forecast': fourDayPayload,
   };
 }
 
@@ -241,18 +307,21 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
 
     expect(requestedUrls(fetchMock).sort()).toEqual(
       [
-        'air-temperature',
-        'relative-humidity',
-        'rainfall',
-        'wind-speed',
-        'wind-direction',
-        'uv',
-        'psi',
-        'pm25',
-        'two-hr-forecast',
-      ]
-        .map((endpoint) => `${BASE}/${endpoint}`)
-        .sort(),
+        ...[
+          'air-temperature',
+          'relative-humidity',
+          'rainfall',
+          'wind-speed',
+          'wind-direction',
+          'uv',
+          'psi',
+          'pm25',
+          'two-hr-forecast',
+          'twenty-four-hr-forecast',
+        ].map((endpoint) => `${BASE}/${endpoint}`),
+        // The 4-day forecast is only served by the v1 API on a different host.
+        'https://api.data.gov.sg/v1/environment/4-day-weather-forecast',
+      ].sort(),
     );
   });
 
@@ -339,6 +408,8 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
     'uv',
     'psi',
     'pm25',
+    'twenty-four-hr-forecast',
+    '4-day-weather-forecast',
   ])('rejects the whole refresh when %s is rate limited', async (endpoint) => {
     stubFetch({ [endpoint]: { status: 429 } });
 
@@ -348,7 +419,7 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
   });
 
   it('retries a 429 once after the delay and succeeds if the provider recovers', async () => {
-    // The keyless API 429s part of a 9-request burst and says "try again in 10 seconds".
+    // The keyless API 429s part of an 11-request burst and says "try again in 10 seconds".
     let uvCalls = 0;
     const fixtures = defaultFixtures();
     const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
@@ -362,7 +433,7 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
       rateLimitRetryMs: 0,
     }).getCurrentWeather(1.376, 103.851);
 
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
     expect(snapshot.uv_index).toBe(4);
   });
 
@@ -381,11 +452,11 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
       rateLimitRetryMs: 10_000,
     }).getCurrentWeather(1.376, 103.851);
     await vi.advanceTimersByTimeAsync(9_999);
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(fetchMock).toHaveBeenCalledTimes(11);
 
     await vi.advanceTimersByTimeAsync(1);
     await expect(pending).resolves.toMatchObject({ uv_index: 4 });
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
   });
 
   it('does not retry non-429 failures', async () => {
@@ -395,7 +466,7 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
       new SingaporeWeatherClient({ rateLimitRetryMs: 0 }).getCurrentWeather(1.35, 103.85),
     ).rejects.toThrow('HTTP 500');
 
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(fetchMock).toHaveBeenCalledTimes(11);
   });
 
   it.each([
@@ -407,6 +478,8 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
     'uv',
     'psi',
     'pm25',
+    'twenty-four-hr-forecast',
+    '4-day-weather-forecast',
   ])('rejects with WeatherProviderError when %s is unreachable', async (endpoint) => {
     stubFetch({ [endpoint]: new TypeError('fetch failed') });
 
@@ -531,6 +604,172 @@ describe('SingaporeWeatherClient.getCurrentWeather (air quality)', () => {
   });
 });
 
+describe('SingaporeWeatherClient.getCurrentWeather (24-hour and 4-day forecasts)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('fills the forecast low and high from the 24-hour forecast', async () => {
+    stubFetch();
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.forecast_low_c).toBe(25);
+    expect(snapshot.forecast_high_c).toBe(35);
+  });
+
+  it("fills the hourly periods with the nearest region's text for each period", async () => {
+    stubFetch();
+
+    // Ang Mo Kio is nearest the "central" region.
+    const central = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+    expect(central.forecast_periods).toEqual([
+      { label: 'Midday to 6 pm 06 Dec', forecast: 'Light Rain' },
+      { label: '6 pm 06 Dec to 6 am 07 Dec', forecast: 'Fair (Night)' },
+    ]);
+
+    // Bedok is nearest the "east" region.
+    const east = await new SingaporeWeatherClient().getCurrentWeather(1.314, 103.96);
+    expect(east.forecast_periods).toEqual([
+      { label: 'Midday to 6 pm 06 Dec', forecast: 'Thundery Showers' },
+      { label: '6 pm 06 Dec to 6 am 07 Dec', forecast: 'Cloudy' },
+    ]);
+  });
+
+  it('falls back to the central region text when the nearest region has none', async () => {
+    const payload = structuredClone(twentyFourHourPayload);
+    delete (payload.data.records[0].periods[0].regions as Record<string, unknown>).east;
+    stubFetch({ 'twenty-four-hr-forecast': payload });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.314, 103.96);
+
+    expect(snapshot.forecast_periods[0]).toEqual({
+      label: 'Midday to 6 pm 06 Dec',
+      forecast: 'Light Rain',
+    });
+  });
+
+  it('drops a period that has no label or no text', async () => {
+    const payload = structuredClone(twentyFourHourPayload);
+    payload.data.records[0].periods[1].timePeriod.text = '';
+    stubFetch({ 'twenty-four-hr-forecast': payload });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.forecast_periods).toHaveLength(1);
+  });
+
+  it('fills the daily forecast with the date, text and temperature range', async () => {
+    stubFetch();
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.daily_forecast).toEqual([
+      { date: '2026-12-07', forecast: 'Afternoon thundery showers', temperature_low_c: 24, temperature_high_c: 34 },
+      { date: '2026-12-08', forecast: 'Fair and warm', temperature_low_c: 25, temperature_high_c: 33 },
+      { date: '2026-12-09', forecast: 'Cloudy', temperature_low_c: 24, temperature_high_c: 32 },
+      { date: '2026-12-10', forecast: 'Light rain', temperature_low_c: 23, temperature_high_c: 31 },
+    ]);
+  });
+
+  it('keeps a genuine 0 degree temperature rather than treating it as missing', async () => {
+    const payload = structuredClone(twentyFourHourPayload);
+    payload.data.records[0].general.temperature = { high: 0, low: 0, unit: 'Degrees Celsius' };
+    stubFetch({ 'twenty-four-hr-forecast': payload });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.forecast_low_c).toBe(0);
+    expect(snapshot.forecast_high_c).toBe(0);
+  });
+
+  it('treats a missing 24-hour temperature as null, not 0', async () => {
+    const payload = structuredClone(twentyFourHourPayload) as { data: { records: Array<{ general: object }> } };
+    payload.data.records[0].general = {};
+    stubFetch({ 'twenty-four-hr-forecast': payload });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.forecast_low_c).toBeNull();
+    expect(snapshot.forecast_high_c).toBeNull();
+  });
+
+  it('treats a null temperature in the 4-day forecast as null, not 0', async () => {
+    const payload = structuredClone(fourDayPayload);
+    (payload.items[0].forecasts[0] as { temperature: unknown }).temperature = { high: null, low: '' };
+    stubFetch({ '4-day-weather-forecast': payload });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.daily_forecast[0]).toMatchObject({
+      date: '2026-12-07',
+      temperature_low_c: null,
+      temperature_high_c: null,
+    });
+  });
+
+  it('drops a 4-day entry that has no date or no forecast text', async () => {
+    const payload = structuredClone(fourDayPayload);
+    payload.items[0].forecasts[1].forecast = '';
+    stubFetch({ '4-day-weather-forecast': payload });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.daily_forecast.map((day) => day.date)).toEqual([
+      '2026-12-07',
+      '2026-12-09',
+      '2026-12-10',
+    ]);
+  });
+
+  it('returns empty forecasts, not an error, when the forecast feeds are empty', async () => {
+    stubFetch({
+      'twenty-four-hr-forecast': { code: 0, data: { records: [] }, errorMsg: '' },
+      '4-day-weather-forecast': { items: [] },
+    });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot).toMatchObject({
+      forecast_low_c: null,
+      forecast_high_c: null,
+      forecast_periods: [],
+      daily_forecast: [],
+      // The other metrics still come through, so one empty feed does not blank the snapshot.
+      temperature_c: 32.3,
+    });
+  });
+
+  it('rejects when the 24-hour forecast returns an error body', async () => {
+    stubFetch({ 'twenty-four-hr-forecast': { code: 5, errorMsg: '24-hour forecast unavailable' } });
+
+    await expect(new SingaporeWeatherClient().getCurrentWeather(1.35, 103.85)).rejects.toThrow(
+      '24-hour forecast unavailable',
+    );
+  });
+
+  it('rejects when the 4-day forecast returns an error body', async () => {
+    stubFetch({ '4-day-weather-forecast': { code: 5, errorMsg: '4-day forecast unavailable' } });
+
+    await expect(new SingaporeWeatherClient().getCurrentWeather(1.35, 103.85)).rejects.toThrow(
+      '4-day forecast unavailable',
+    );
+  });
+
+  it('serves a second location from the cache instead of re-requesting both forecasts', async () => {
+    const fetchMock = stubFetch();
+    const client = new SingaporeWeatherClient();
+
+    await client.getCurrentWeather(1.376, 103.851);
+    const east = await client.getCurrentWeather(1.314, 103.96);
+
+    expect(
+      requestedUrls(fetchMock).filter((url) => /(twenty-four-hr-forecast|4-day-weather-forecast)$/.test(url)),
+    ).toHaveLength(2);
+    expect(east.forecast_periods[0].forecast).toBe('Thundery Showers');
+  });
+});
+
 describe('SingaporeWeatherClient feed cache', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -542,11 +781,11 @@ describe('SingaporeWeatherClient feed cache', () => {
     const client = new SingaporeWeatherClient();
 
     await client.getCurrentWeather(1.376, 103.851);
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(fetchMock).toHaveBeenCalledTimes(11);
 
     // A different location still gets its own nearest-station values from the cached feeds.
     const east = await client.getCurrentWeather(1.314, 103.96);
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(fetchMock).toHaveBeenCalledTimes(11);
     expect(east.temperature_c).toBe(30.1);
   });
 
@@ -559,7 +798,7 @@ describe('SingaporeWeatherClient feed cache', () => {
       client.getCurrentWeather(1.314, 103.96),
     ]);
 
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(fetchMock).toHaveBeenCalledTimes(11);
   });
 
   it('refetches once the cache entry has expired', async () => {
@@ -571,7 +810,7 @@ describe('SingaporeWeatherClient feed cache', () => {
     vi.advanceTimersByTime(60_001);
     await client.getCurrentWeather(1.376, 103.851);
 
-    expect(fetchMock).toHaveBeenCalledTimes(18);
+    expect(fetchMock).toHaveBeenCalledTimes(22);
   });
 
   it('does not cache when cacheTtlMs is 0', async () => {
@@ -581,7 +820,7 @@ describe('SingaporeWeatherClient feed cache', () => {
     await client.getCurrentWeather(1.376, 103.851);
     await client.getCurrentWeather(1.376, 103.851);
 
-    expect(fetchMock).toHaveBeenCalledTimes(18);
+    expect(fetchMock).toHaveBeenCalledTimes(22);
   });
 
   it('does not cache a failure: a retry re-requests only the endpoint that failed', async () => {
@@ -597,12 +836,12 @@ describe('SingaporeWeatherClient feed cache', () => {
     const client = new SingaporeWeatherClient({ rateLimitRetryMs: 0 });
 
     await expect(client.getCurrentWeather(1.376, 103.851)).rejects.toThrow(/rate limit/i);
-    expect(fetchMock).toHaveBeenCalledTimes(10);
+    expect(fetchMock).toHaveBeenCalledTimes(12);
 
     const snapshot = await client.getCurrentWeather(1.376, 103.851);
 
-    // 8 feeds that succeeded are reused; only uv is requested again.
-    expect(fetchMock).toHaveBeenCalledTimes(11);
+    // 10 feeds that succeeded are reused; only uv is requested again.
+    expect(fetchMock).toHaveBeenCalledTimes(13);
     expect(snapshot.uv_index).toBe(4);
     expect(snapshot.temperature_c).toBe(32.3);
   });

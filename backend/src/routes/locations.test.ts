@@ -75,6 +75,35 @@ describe('locations API', () => {
     expect(listResponse.body.locations[0].weather.condition).toBe('Cloudy');
   });
 
+  describe('POST /api/locations/:id/refresh', () => {
+    it('returns 502 and keeps the last good snapshot when the provider fails', async () => {
+      const created = await request(app)
+        .post('/api/locations')
+        .send({ latitude: 1.33, longitude: 103.83 })
+        .expect(201);
+
+      const { createApp } = await import('../server.js');
+      const { WeatherProviderError } = await import('../weather.js');
+      const failingApp = await createApp({
+        serveFrontend: false,
+        enableRequestLogging: false,
+        weatherClient: {
+          async getCurrentWeather() {
+            throw new WeatherProviderError('Weather provider rate limit reached (HTTP 429)');
+          },
+        },
+      });
+
+      const response = await request(failingApp)
+        .post(`/api/locations/${created.body.id}/refresh`)
+        .expect(502);
+      expect(response.body).toEqual({ detail: 'Weather provider rate limit reached (HTTP 429)' });
+
+      const after = await request(app).get(`/api/locations/${created.body.id}`).expect(200);
+      expect(after.body.weather.condition).toBe('Cloudy');
+    });
+  });
+
   describe('DELETE /api/locations/:id', () => {
     it('deletes a location and returns 204', async () => {
       const created = await request(app)

@@ -181,10 +181,10 @@ export class SingaporeWeatherClient {
   ) {}
 
   async getCurrentWeather(latitude: number, longitude: number): Promise<WeatherSnapshot> {
-    const forecastPayload = await this.fetchLatestForecastPayload().catch(() => null);
-    return forecastPayload
-      ? this.snapshotFromPayload(forecastPayload, latitude, longitude)
-      : this.emptyForecastSnapshot();
+    // Let provider errors (429, timeout, bad key) propagate so a failed refresh returns 502
+    // and keeps the last good snapshot instead of overwriting it with "Unavailable".
+    const forecastPayload = await this.fetchLatestForecastPayload();
+    return this.snapshotFromPayload(forecastPayload, latitude, longitude);
   }
 
   async fetchLatestForecastPayload(): Promise<ForecastPayload> {
@@ -449,28 +449,6 @@ export class SingaporeWeatherClient {
     };
   }
 
-  private emptyForecastSnapshot(): WeatherSnapshot {
-    return {
-      condition: 'Unavailable',
-      observed_at: '',
-      source: 'api-open.data.gov.sg',
-      area: null,
-      valid_period_text: null,
-      temperature_c: null,
-      humidity_percent: null,
-      rainfall_mm: null,
-      wind_speed_knots: null,
-      wind_direction_degrees: null,
-      forecast_low_c: null,
-      forecast_high_c: null,
-      uv_index: null,
-      psi_twenty_four_hourly: null,
-      pm25_one_hourly: null,
-      air_quality_region: null,
-      forecast_periods: [],
-      daily_forecast: [],
-    };
-  }
 }
 
 function nearestAreaName(

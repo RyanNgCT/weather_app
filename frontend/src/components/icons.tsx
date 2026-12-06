@@ -141,6 +141,14 @@ export function TrendIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
   );
 }
 
+export function BoltIcon({ className = 'h-5 w-5' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...base}>
+      <path d="M13 2 4 14h7l-1 8 9-12h-7Z" />
+    </svg>
+  );
+}
+
 export function CloseIcon({ className = 'h-3.5 w-3.5' }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} {...base}>

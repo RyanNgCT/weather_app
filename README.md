@@ -100,6 +100,10 @@ The app does not call the external weather API on every page load. It uses a sna
 3. Listing locations reads from `backend/weather.db` through Drizzle ORM.
 4. Manual refresh calls data.gov.sg again, writes the latest snapshot back to the local store, and returns the updated location.
 
+A refresh combines seven data.gov.sg calls: `two-hr-forecast` (condition and area), the five station feeds `air-temperature`, `relative-humidity`, `rainfall`, `wind-speed` and `wind-direction` (value from the station nearest the location that reported one), and `uv` (latest nationwide index). If any call fails the whole refresh fails with `502` and the last good snapshot is kept, so a snapshot never ends up with some metrics silently reset.
+
+The feeds are national, so each response is cached in memory for 60 seconds and reused across locations. Without an API key, data.gov.sg answers HTTP 429 to part of a 7-request burst, so a 429 is retried once after 10 seconds. A first refresh can therefore take about 10 seconds when the cache is cold; setting `WEATHER_API_KEY` avoids this.
+
 ## Project Structure
 
 ```text
@@ -146,11 +150,12 @@ All endpoints are on `https://api-open.data.gov.sg`. No API key is required for 
 | Endpoint                                       | Docs                                                                                        | Notes                                                                                         |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `GET /v2/real-time/api/two-hr-forecast`        | [2-hour Forecast](https://data.gov.sg/datasets/d_3f9e064e25005b0e42969944ccaf2e7a/view)     | Used by this app. Response includes `area_metadata` and area forecasts.                       |
-| `GET /v2/real-time/api/air-temperature`        | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Temperature in Celsius from weather stations.                                                 |
-| `GET /v2/real-time/api/relative-humidity`      | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Humidity percentage from weather stations.                                                    |
-| `GET /v2/real-time/api/rainfall`               | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Rainfall in mm from weather stations.                                                         |
-| `GET /v2/real-time/api/wind-speed`             | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Wind speed in knots from weather stations.                                                    |
-| `GET /v2/real-time/api/wind-direction`         | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Wind direction in degrees from weather stations.                                              |
+| `GET /v2/real-time/api/air-temperature`        | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Temperature in Celsius from weather stations.                               |
+| `GET /v2/real-time/api/relative-humidity`      | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Humidity percentage from weather stations.                                  |
+| `GET /v2/real-time/api/rainfall`               | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Rainfall in mm (5-minute total) from rainfall stations.                     |
+| `GET /v2/real-time/api/wind-speed`             | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Wind speed in knots from weather stations.                                  |
+| `GET /v2/real-time/api/wind-direction`         | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Wind direction in degrees from weather stations.                            |
+| `GET /v2/real-time/api/uv`                     | [UV Index](https://data.gov.sg/collections/uv-index/view)                                   | Used by this app. Latest hourly nationwide UV index (not per location).                       |
 | `GET /v1/environment/24-hour-weather-forecast` | [Weather Forecast](https://data.gov.sg/collections/weather-forecast/view)                   | 24-hour forecast broken into time periods. Different response shape from the 2-hour endpoint. |
 | `GET /v1/environment/4-day-weather-forecast`   | [Weather Forecast](https://data.gov.sg/collections/weather-forecast/view)                   | 4-day outlook with temperature ranges and forecast text.                                      |
 

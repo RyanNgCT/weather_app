@@ -1,5 +1,6 @@
 import { useStore, useSelectedLocation } from '../state/store';
 import { LocationIcon, RefreshIcon } from './icons';
+import { ConditionCard } from './ConditionCard';
 import { HourlyStrip } from './HourlyStrip';
 import { TenDayForecast } from './TenDayForecast';
 import { TileGrid } from './Tiles';
@@ -29,7 +30,6 @@ export function Hero() {
     selected.weather?.area || `${selected.latitude.toFixed(3)}, ${selected.longitude.toFixed(3)}`;
   const condition = selected.weather?.condition || 'Conditions unavailable';
   const observed = formatTime(selected.weather?.observed_at);
-  const validPeriod = selected.weather?.valid_period_text;
   const source = selected.weather?.source;
   const isRefreshing = refreshingId === selected.id;
   const temperature = formatTemperature(selected.weather?.temperature_c);
@@ -57,9 +57,7 @@ export function Hero() {
           {observed && <div className="mt-3 text-xs text-white/55">Updated {observed}</div>}
         </header>
 
-        {validPeriod && (
-          <p className="px-2 pb-1 text-center text-xs text-white/65">{validPeriod}</p>
-        )}
+        <ConditionCard weather={selected.weather} />
 
         <HourlyStrip periods={selected.weather?.forecast_periods} />
         <TenDayForecast weather={selected.weather} />

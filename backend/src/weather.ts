@@ -196,16 +196,25 @@ export class SingaporeWeatherClient {
     // and keeps the last good snapshot instead of overwriting it with "Unavailable".
     // That applies to the metric endpoints too: if any one fails, the whole refresh fails
     // rather than saving a snapshot with some metrics silently reset to null.
-    const [forecastPayload, temperature, humidity, rainfall, windSpeed, windDirection, uv] =
-      await Promise.all([
-        this.fetchLatestForecastPayload(),
-        this.fetchNearestReading('air-temperature', latitude, longitude),
-        this.fetchNearestReading('relative-humidity', latitude, longitude),
-        this.fetchNearestReading('rainfall', latitude, longitude),
-        this.fetchNearestReading('wind-speed', latitude, longitude),
-        this.fetchNearestReading('wind-direction', latitude, longitude),
-        this.fetchUvIndex(),
-      ]);
+    const [
+      forecastPayload,
+      temperature,
+      humidity,
+      rainfall,
+      windSpeed,
+      windDirection,
+      uv,
+      airQuality,
+    ] = await Promise.all([
+      this.fetchLatestForecastPayload(),
+      this.fetchNearestReading('air-temperature', latitude, longitude),
+      this.fetchNearestReading('relative-humidity', latitude, longitude),
+      this.fetchNearestReading('rainfall', latitude, longitude),
+      this.fetchNearestReading('wind-speed', latitude, longitude),
+      this.fetchNearestReading('wind-direction', latitude, longitude),
+      this.fetchUvIndex(),
+      this.fetchAirQuality(latitude, longitude),
+    ]);
 
     return {
       ...this.snapshotFromPayload(forecastPayload, latitude, longitude),
@@ -215,6 +224,9 @@ export class SingaporeWeatherClient {
       wind_speed_knots: windSpeed.value,
       wind_direction_degrees: windDirection.value,
       uv_index: uv.value,
+      psi_twenty_four_hourly: airQuality.psi,
+      pm25_one_hourly: airQuality.pm25,
+      air_quality_region: airQuality.region,
     };
   }
 
@@ -288,8 +300,8 @@ export class SingaporeWeatherClient {
     timestamp: string | null;
   }> {
     const [psiPayload, pm25Payload] = await Promise.all([
-      this.fetchJson<PsiPayload>(`${this.apiBaseUrl()}/v2/real-time/api/psi`),
-      this.fetchJson<PsiPayload>(`${this.apiBaseUrl()}/v2/real-time/api/pm25`),
+      this.fetchCached<PsiPayload>(`${this.apiBaseUrl()}/v2/real-time/api/psi`),
+      this.fetchCached<PsiPayload>(`${this.apiBaseUrl()}/v2/real-time/api/pm25`),
     ]);
     for (const payload of [psiPayload, pm25Payload]) {
       if (payload.code !== undefined && payload.code !== 0) {

@@ -124,6 +124,8 @@ interface TwentyFourHourPayload {
 }
 
 interface FourDayPayload {
+  code?: number;
+  errorMsg?: string;
   items?: Array<{
     update_timestamp?: string;
     timestamp?: string;
@@ -205,6 +207,8 @@ export class SingaporeWeatherClient {
       windDirection,
       uv,
       airQuality,
+      twentyFourHour,
+      fourDay,
     ] = await Promise.all([
       this.fetchLatestForecastPayload(),
       this.fetchNearestReading('air-temperature', latitude, longitude),
@@ -214,6 +218,8 @@ export class SingaporeWeatherClient {
       this.fetchNearestReading('wind-direction', latitude, longitude),
       this.fetchUvIndex(),
       this.fetchAirQuality(latitude, longitude),
+      this.fetchTwentyFourHourForecast(latitude, longitude),
+      this.fetchFourDayForecast(),
     ]);
 
     return {
@@ -227,6 +233,10 @@ export class SingaporeWeatherClient {
       psi_twenty_four_hourly: airQuality.psi,
       pm25_one_hourly: airQuality.pm25,
       air_quality_region: airQuality.region,
+      forecast_low_c: twentyFourHour.low,
+      forecast_high_c: twentyFourHour.high,
+      forecast_periods: twentyFourHour.periods,
+      daily_forecast: fourDay.days,
     };
   }
 
@@ -334,7 +344,7 @@ export class SingaporeWeatherClient {
     periods: ForecastPeriod[];
     timestamp: string | null;
   }> {
-    const payload = await this.fetchJson<TwentyFourHourPayload>(
+    const payload = await this.fetchCached<TwentyFourHourPayload>(
       `${this.apiBaseUrl()}/v2/real-time/api/twenty-four-hr-forecast`,
     );
     if (payload.code !== undefined && payload.code !== 0) {
@@ -359,9 +369,14 @@ export class SingaporeWeatherClient {
   }
 
   async fetchFourDayForecast(): Promise<{ days: DailyForecast[]; timestamp: string | null }> {
-    const payload = await this.fetchJson<FourDayPayload>(
+    const payload = await this.fetchCached<FourDayPayload>(
       `${this.legacyApiBaseUrl()}/v1/environment/4-day-weather-forecast`,
     );
+    if (payload.code !== undefined && payload.code !== 0) {
+      throw new WeatherProviderError(
+        payload.errorMsg ?? 'Weather provider returned a 4-day forecast error',
+      );
+    }
     const item = payload.items?.[0];
     return {
       days: (item?.forecasts ?? [])

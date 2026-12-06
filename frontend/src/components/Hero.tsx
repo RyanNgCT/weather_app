@@ -4,6 +4,7 @@ import { ConditionCard } from './ConditionCard';
 import { HourlyStrip } from './HourlyStrip';
 import { TenDayForecast } from './TenDayForecast';
 import { TileGrid } from './Tiles';
+import { MapCard } from './MapCard';
 import { formatTemperature, formatTime } from './format';
 
 export function Hero() {
@@ -12,14 +13,17 @@ export function Hero() {
 
   if (!selected) {
     return (
-      <main className="flex flex-1 flex-col p-10">
-        <div className="flex flex-1 items-center justify-center">
-          <div className="text-center">
-            <p className="text-2xl font-light text-white/85">Select a location</p>
-            <p className="mt-2 text-sm text-white/60">
-              Add a Singapore coordinate from the sidebar to see its weather.
-            </p>
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-5xl flex-col gap-3 p-6 lg:p-8">
+          <div className="flex min-h-48 items-center justify-center">
+            <div className="text-center">
+              <p className="text-2xl font-light text-white/85">Select a location</p>
+              <p className="mt-2 text-sm text-white/60">
+                Add a Singapore coordinate from the sidebar to see its weather.
+              </p>
+            </div>
           </div>
+          <MapCard />
         </div>
       </main>
     );
@@ -37,7 +41,7 @@ export function Hero() {
   const low = formatTemperature(selected.weather?.forecast_low_c);
 
   return (
-    <main className="flex-1 overflow-y-auto">
+    <main className="min-w-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-3 p-6 lg:p-8">
         <header className="flex flex-col items-center pt-6 pb-2 text-center">
           {isHome && (
@@ -61,6 +65,7 @@ export function Hero() {
 
         <HourlyStrip periods={selected.weather?.forecast_periods} />
         <TenDayForecast weather={selected.weather} />
+        <MapCard />
         <TileGrid weather={selected.weather} />
 
         <footer className="mt-2 flex flex-col items-center gap-3 pb-8 text-xs text-white/55">

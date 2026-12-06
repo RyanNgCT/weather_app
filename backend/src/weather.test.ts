@@ -86,6 +86,39 @@ const uvPayload = {
   errorMsg: '',
 };
 
+// Shaped like the live psi / pm25 responses: five fixed regions, readings keyed by region.
+const regionMetadata = [
+  { name: 'north', labelLocation: { latitude: 1.41803, longitude: 103.82 } },
+  { name: 'south', labelLocation: { latitude: 1.29587, longitude: 103.82 } },
+  { name: 'east', labelLocation: { latitude: 1.35735, longitude: 103.94 } },
+  { name: 'west', labelLocation: { latitude: 1.35735, longitude: 103.7 } },
+  { name: 'central', labelLocation: { latitude: 1.35735, longitude: 103.82 } },
+];
+
+function airQualityPayload(
+  readings: Record<string, Record<string, number | string | null>>,
+  updatedTimestamp = '2026-12-06T12:30:41+08:00',
+) {
+  return {
+    code: 0,
+    data: {
+      regionMetadata,
+      items: [{ date: '2026-12-06', updatedTimestamp, timestamp: '2026-12-06T12:00:00+08:00', readings }],
+    },
+    errorMsg: '',
+  };
+}
+
+// Ang Mo Kio (1.376, 103.851) is nearest the "central" region, Bedok (1.314, 103.96) the "east" one.
+const psiPayload = airQualityPayload({
+  psi_twenty_four_hourly: { north: 42, south: 50, west: 52, east: 51, central: 54 },
+  pm25_twenty_four_hourly: { north: 10, south: 12, west: 13, east: 12, central: 15 },
+});
+const pm25Payload = airQualityPayload(
+  { pm25_one_hourly: { north: 17, south: 25, west: 6, east: 6.5, central: 10 } },
+  '2026-12-06T12:35:00+08:00',
+);
+
 type Fixtures = Record<string, unknown>;
 
 function defaultFixtures(): Fixtures {
@@ -97,6 +130,8 @@ function defaultFixtures(): Fixtures {
     'wind-speed': readingPayload(stations, { S109: 5, S107: 9 }),
     'wind-direction': readingPayload(stations, { S109: 71, S107: 250 }),
     uv: uvPayload,
+    psi: psiPayload,
+    pm25: pm25Payload,
   };
 }
 
@@ -212,6 +247,8 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
         'wind-speed',
         'wind-direction',
         'uv',
+        'psi',
+        'pm25',
         'two-hr-forecast',
       ]
         .map((endpoint) => `${BASE}/${endpoint}`)
@@ -300,6 +337,8 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
     'wind-speed',
     'wind-direction',
     'uv',
+    'psi',
+    'pm25',
   ])('rejects the whole refresh when %s is rate limited', async (endpoint) => {
     stubFetch({ [endpoint]: { status: 429 } });
 
@@ -309,7 +348,7 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
   });
 
   it('retries a 429 once after the delay and succeeds if the provider recovers', async () => {
-    // The keyless API 429s part of a 7-request burst and says "try again in 10 seconds".
+    // The keyless API 429s part of a 9-request burst and says "try again in 10 seconds".
     let uvCalls = 0;
     const fixtures = defaultFixtures();
     const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
@@ -323,7 +362,7 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
       rateLimitRetryMs: 0,
     }).getCurrentWeather(1.376, 103.851);
 
-    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
     expect(snapshot.uv_index).toBe(4);
   });
 
@@ -342,11 +381,11 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
       rateLimitRetryMs: 10_000,
     }).getCurrentWeather(1.376, 103.851);
     await vi.advanceTimersByTimeAsync(9_999);
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
 
     await vi.advanceTimersByTimeAsync(1);
     await expect(pending).resolves.toMatchObject({ uv_index: 4 });
-    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 
   it('does not retry non-429 failures', async () => {
@@ -356,7 +395,7 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
       new SingaporeWeatherClient({ rateLimitRetryMs: 0 }).getCurrentWeather(1.35, 103.85),
     ).rejects.toThrow('HTTP 500');
 
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
   });
 
   it.each([
@@ -366,6 +405,8 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
     'wind-speed',
     'wind-direction',
     'uv',
+    'psi',
+    'pm25',
   ])('rejects with WeatherProviderError when %s is unreachable', async (endpoint) => {
     stubFetch({ [endpoint]: new TypeError('fetch failed') });
 
@@ -383,6 +424,113 @@ describe('SingaporeWeatherClient.getCurrentWeather (weather metrics)', () => {
   });
 });
 
+describe('SingaporeWeatherClient.getCurrentWeather (air quality)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('fills PSI, PM2.5 and the region from the region nearest the location', async () => {
+    stubFetch();
+
+    // Near Ang Mo Kio -> central.
+    const central = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+    expect(central).toMatchObject({
+      psi_twenty_four_hourly: 54,
+      pm25_one_hourly: 10,
+      air_quality_region: 'central',
+    });
+
+    // Near Bedok -> east.
+    const east = await new SingaporeWeatherClient().getCurrentWeather(1.314, 103.96);
+    expect(east).toMatchObject({
+      psi_twenty_four_hourly: 51,
+      pm25_one_hourly: 6.5,
+      air_quality_region: 'east',
+    });
+  });
+
+  it('uses the 24-hour PSI and the 1-hour PM2.5 readings, not the other sub-indices', async () => {
+    stubFetch();
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    // pm25_twenty_four_hourly (15) is also in the psi feed; it must not be picked up.
+    expect(snapshot.pm25_one_hourly).toBe(10);
+    expect(snapshot.psi_twenty_four_hourly).toBe(54);
+  });
+
+  it('keeps a genuine zero reading rather than treating it as missing', async () => {
+    stubFetch({
+      pm25: airQualityPayload({ pm25_one_hourly: { central: 0, east: 0 } }),
+    });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.pm25_one_hourly).toBe(0);
+  });
+
+  it('treats a null or empty-string reading as missing, not as 0', async () => {
+    stubFetch({
+      psi: airQualityPayload({ psi_twenty_four_hourly: { central: null } }),
+      pm25: airQualityPayload({ pm25_one_hourly: { central: '' } }),
+    });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.psi_twenty_four_hourly).toBeNull();
+    expect(snapshot.pm25_one_hourly).toBeNull();
+    // The region is still known even though it has no reading.
+    expect(snapshot.air_quality_region).toBe('central');
+  });
+
+  it('returns null air quality, not an error, when the feeds have no items', async () => {
+    stubFetch({
+      psi: { code: 0, data: { regionMetadata, items: [] }, errorMsg: '' },
+      pm25: { code: 0, data: { regionMetadata, items: [] }, errorMsg: '' },
+    });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot).toMatchObject({
+      psi_twenty_four_hourly: null,
+      pm25_one_hourly: null,
+      // The temperature still comes through, so one empty feed does not blank the snapshot.
+      temperature_c: 32.3,
+    });
+  });
+
+  it('returns a null region when the feed lists no regions', async () => {
+    stubFetch({
+      psi: { code: 0, data: { regionMetadata: [], items: psiPayload.data.items }, errorMsg: '' },
+    });
+
+    const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
+
+    expect(snapshot.air_quality_region).toBeNull();
+    expect(snapshot.psi_twenty_four_hourly).toBeNull();
+    expect(snapshot.pm25_one_hourly).toBeNull();
+  });
+
+  it('rejects when an air quality endpoint returns an error body', async () => {
+    stubFetch({ psi: { code: 5, errorMsg: 'psi unavailable' } });
+
+    await expect(new SingaporeWeatherClient().getCurrentWeather(1.35, 103.85)).rejects.toThrow(
+      'psi unavailable',
+    );
+  });
+
+  it('serves a second location from the cache instead of re-requesting psi and pm25', async () => {
+    const fetchMock = stubFetch();
+    const client = new SingaporeWeatherClient();
+
+    await client.getCurrentWeather(1.376, 103.851);
+    const east = await client.getCurrentWeather(1.314, 103.96);
+
+    expect(requestedUrls(fetchMock).filter((url) => /\/(psi|pm25)$/.test(url))).toHaveLength(2);
+    expect(east.air_quality_region).toBe('east');
+  });
+});
+
 describe('SingaporeWeatherClient feed cache', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -394,11 +542,11 @@ describe('SingaporeWeatherClient feed cache', () => {
     const client = new SingaporeWeatherClient();
 
     await client.getCurrentWeather(1.376, 103.851);
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
 
     // A different location still gets its own nearest-station values from the cached feeds.
     const east = await client.getCurrentWeather(1.314, 103.96);
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
     expect(east.temperature_c).toBe(30.1);
   });
 
@@ -411,7 +559,7 @@ describe('SingaporeWeatherClient feed cache', () => {
       client.getCurrentWeather(1.314, 103.96),
     ]);
 
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
   });
 
   it('refetches once the cache entry has expired', async () => {
@@ -423,7 +571,7 @@ describe('SingaporeWeatherClient feed cache', () => {
     vi.advanceTimersByTime(60_001);
     await client.getCurrentWeather(1.376, 103.851);
 
-    expect(fetchMock).toHaveBeenCalledTimes(14);
+    expect(fetchMock).toHaveBeenCalledTimes(18);
   });
 
   it('does not cache when cacheTtlMs is 0', async () => {
@@ -433,7 +581,7 @@ describe('SingaporeWeatherClient feed cache', () => {
     await client.getCurrentWeather(1.376, 103.851);
     await client.getCurrentWeather(1.376, 103.851);
 
-    expect(fetchMock).toHaveBeenCalledTimes(14);
+    expect(fetchMock).toHaveBeenCalledTimes(18);
   });
 
   it('does not cache a failure: a retry re-requests only the endpoint that failed', async () => {
@@ -449,12 +597,12 @@ describe('SingaporeWeatherClient feed cache', () => {
     const client = new SingaporeWeatherClient({ rateLimitRetryMs: 0 });
 
     await expect(client.getCurrentWeather(1.376, 103.851)).rejects.toThrow(/rate limit/i);
-    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
 
     const snapshot = await client.getCurrentWeather(1.376, 103.851);
 
-    // 6 feeds that succeeded are reused; only uv is requested again.
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    // 8 feeds that succeeded are reused; only uv is requested again.
+    expect(fetchMock).toHaveBeenCalledTimes(11);
     expect(snapshot.uv_index).toBe(4);
     expect(snapshot.temperature_c).toBe(32.3);
   });

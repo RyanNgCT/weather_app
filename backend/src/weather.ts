@@ -1,5 +1,7 @@
 export class WeatherProviderError extends Error {}
 
+class WeatherRateLimitError extends WeatherProviderError {}
+
 interface ForecastPayload {
   code?: number;
   errorMsg?: string;
@@ -171,24 +173,53 @@ export interface WeatherSnapshot {
 }
 
 export class SingaporeWeatherClient {
+  // The real-time feeds are national, not per-location, so one response serves every saved
+  // location. Caching them matters because the keyless API allows only a handful of requests per
+  // burst (a refresh needs 7, and each location would repeat them) and answers 429 beyond that.
+  private readonly cache = new Map<string, { expiresAt: number; value: Promise<unknown> }>();
+
   constructor(
     private readonly options: {
       baseUrl?: string;
       apiKey?: string;
       timeoutMs?: number;
       userAgent?: string;
+      /** How long a successful feed response is reused. 0 disables caching. Default 60s. */
+      cacheTtlMs?: number;
+      /** Wait before the single retry of a request that got HTTP 429. Default 10s. */
+      rateLimitRetryMs?: number;
     } = {},
   ) {}
 
   async getCurrentWeather(latitude: number, longitude: number): Promise<WeatherSnapshot> {
     // Let provider errors (429, timeout, bad key) propagate so a failed refresh returns 502
     // and keeps the last good snapshot instead of overwriting it with "Unavailable".
-    const forecastPayload = await this.fetchLatestForecastPayload();
-    return this.snapshotFromPayload(forecastPayload, latitude, longitude);
+    // That applies to the metric endpoints too: if any one fails, the whole refresh fails
+    // rather than saving a snapshot with some metrics silently reset to null.
+    const [forecastPayload, temperature, humidity, rainfall, windSpeed, windDirection, uv] =
+      await Promise.all([
+        this.fetchLatestForecastPayload(),
+        this.fetchNearestReading('air-temperature', latitude, longitude),
+        this.fetchNearestReading('relative-humidity', latitude, longitude),
+        this.fetchNearestReading('rainfall', latitude, longitude),
+        this.fetchNearestReading('wind-speed', latitude, longitude),
+        this.fetchNearestReading('wind-direction', latitude, longitude),
+        this.fetchUvIndex(),
+      ]);
+
+    return {
+      ...this.snapshotFromPayload(forecastPayload, latitude, longitude),
+      temperature_c: temperature.value,
+      humidity_percent: humidity.value,
+      rainfall_mm: rainfall.value,
+      wind_speed_knots: windSpeed.value,
+      wind_direction_degrees: windDirection.value,
+      uv_index: uv.value,
+    };
   }
 
   async fetchLatestForecastPayload(): Promise<ForecastPayload> {
-    return this.fetchJson(`${this.apiBaseUrl()}/v2/real-time/api/two-hr-forecast`);
+    return this.fetchCached(`${this.apiBaseUrl()}/v2/real-time/api/two-hr-forecast`);
   }
 
   async fetchNearestReading(
@@ -217,8 +248,8 @@ export class SingaporeWeatherClient {
 
     const valueByStation = new Map(
       values
-        .map((entry) => [entry.stationId, Number(entry.value)] as const)
-        .filter((entry): entry is [string, number] => Boolean(entry[0]) && !Number.isNaN(entry[1])),
+        .map((entry) => [entry.stationId, numberOrNull(entry.value)] as const)
+        .filter((entry): entry is [string, number] => Boolean(entry[0]) && entry[1] !== null),
     );
     const station = nearestStation(stations, latitude, longitude, valueByStation);
     return {
@@ -228,11 +259,11 @@ export class SingaporeWeatherClient {
   }
 
   async fetchReadingPayload(endpoint: string): Promise<ReadingPayload> {
-    return this.fetchJson(`${this.apiBaseUrl()}/v2/real-time/api/${endpoint}`);
+    return this.fetchCached(`${this.apiBaseUrl()}/v2/real-time/api/${endpoint}`);
   }
 
   async fetchUvIndex(): Promise<{ value: number | null; timestamp: string | null }> {
-    const payload = await this.fetchJson<UvPayload>(`${this.apiBaseUrl()}/v2/real-time/api/uv`);
+    const payload = await this.fetchCached<UvPayload>(`${this.apiBaseUrl()}/v2/real-time/api/uv`);
     if (payload.code !== undefined && payload.code !== 0) {
       throw new WeatherProviderError(
         payload.errorMsg ?? 'Weather provider returned an error for uv',
@@ -341,7 +372,40 @@ export class SingaporeWeatherClient {
     return 'https://api.data.gov.sg';
   }
 
+  private fetchCached<T extends { code?: number }>(url: string): Promise<T> {
+    const now = Date.now();
+    const hit = this.cache.get(url);
+    if (hit && hit.expiresAt > now) return hit.value as Promise<T>;
+
+    // Cache the promise itself so concurrent refreshes share one in-flight request.
+    const value = this.fetchJson<T>(url);
+    this.cache.set(url, { expiresAt: now + (this.options.cacheTtlMs ?? 60_000), value });
+
+    // Never keep a failure (HTTP error, or a 200 whose body carries an error code): the next
+    // refresh should retry just the endpoints that failed instead of replaying the error.
+    const evict = () => {
+      if (this.cache.get(url)?.value === value) this.cache.delete(url);
+    };
+    value.then((payload) => {
+      if (payload.code !== undefined && payload.code !== 0) evict();
+    }, evict);
+    return value;
+  }
+
+  // A refresh makes 7 requests at once, which is over the keyless burst limit, so one of them
+  // gets a 429 whose body says "try again in 10 seconds". Retry that request once after the
+  // delay; if it is still limited, surface the error as usual.
   private async fetchJson<T>(url: string): Promise<T> {
+    try {
+      return await this.fetchJsonOnce<T>(url);
+    } catch (error) {
+      if (!(error instanceof WeatherRateLimitError)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, this.options.rateLimitRetryMs ?? 10_000));
+      return this.fetchJsonOnce<T>(url);
+    }
+  }
+
+  private async fetchJsonOnce<T>(url: string): Promise<T> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.options.timeoutMs ?? 8000);
 
@@ -357,7 +421,7 @@ export class SingaporeWeatherClient {
 
       if (!response.ok) {
         if (response.status === 429) {
-          throw new WeatherProviderError('Weather provider rate limit reached (HTTP 429)');
+          throw new WeatherRateLimitError('Weather provider rate limit reached (HTTP 429)');
         }
         if (response.status === 401 || response.status === 403) {
           throw new WeatherProviderError('Weather provider rejected request (check API key)');
@@ -524,7 +588,9 @@ function latestTimestamp(timestamps: Array<string | null>): string | null {
   );
 }
 
-function numberOrNull(value: number | string | undefined): number | null {
+function numberOrNull(value: number | string | null | undefined): number | null {
+  // Number(null) and Number('') are 0, which would turn a missing reading into a real "0".
+  if (value === null || value === undefined || value === '') return null;
   const number = Number(value);
   return Number.isNaN(number) ? null : number;
 }

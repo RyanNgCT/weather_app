@@ -1,6 +1,7 @@
 import { CloudIcon, DropletIcon, SunIcon, ThermometerIcon, TrendIcon, WindIcon } from './icons';
 import type { ReactNode } from 'react';
 import type { WeatherSnapshot } from '../types';
+import './tiles.css';
 
 interface WeatherProps {
   weather: WeatherSnapshot;
@@ -16,7 +17,7 @@ interface TileShellProps {
 function TileShell({ icon, title, className = '', children }: TileShellProps) {
   return (
     <section
-      className={`flex flex-col gap-3 rounded-2xl border border-white/15 bg-white/[0.08] p-4 backdrop-blur-xl ${className}`}
+      className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-white/15 bg-white/[0.08] p-4 backdrop-blur-xl ${className}`}
     >
       <header className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
         {icon}
@@ -82,7 +83,7 @@ export function AirQualityTile({ weather }: WeatherProps) {
     <TileShell
       icon={<CloudIcon className="h-3.5 w-3.5" />}
       title="Air Quality"
-      className="col-span-2"
+      className="weather-tile-wide"
     >
       <div className="text-4xl font-light leading-none text-white/95">{psi}</div>
       <div className="mt-1 text-base text-white/85">
@@ -107,7 +108,7 @@ export function WindTile({ weather }: WeatherProps) {
   const hasDirection = isFiniteNumber(weather?.wind_direction_degrees);
 
   return (
-    <TileShell icon={<WindIcon />} title="Wind" className="col-span-2">
+    <TileShell icon={<WindIcon />} title="Wind" className="weather-tile-wide">
       <div className="grid grid-cols-[1fr_auto] items-center gap-4">
         <ul className="space-y-2 text-sm">
           <li
@@ -246,14 +247,16 @@ export function AveragesTile({ weather }: WeatherProps) {
 
 export function TileGrid({ weather }: WeatherProps) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <AirQualityTile weather={weather} />
-      <WindTile weather={weather} />
-      <UVTile weather={weather} />
-      <TemperatureTile weather={weather} />
-      <PrecipitationTile weather={weather} />
-      <HumidityTile weather={weather} />
-      <AveragesTile weather={weather} />
+    <div className="weather-tiles">
+      <div className="weather-tile-grid">
+        <AirQualityTile weather={weather} />
+        <WindTile weather={weather} />
+        <UVTile weather={weather} />
+        <TemperatureTile weather={weather} />
+        <PrecipitationTile weather={weather} />
+        <HumidityTile weather={weather} />
+        <AveragesTile weather={weather} />
+      </div>
     </div>
   );
 }

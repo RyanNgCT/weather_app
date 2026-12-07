@@ -6,6 +6,8 @@ import '@fontsource-variable/inter';
 import './themes/cloud-nine.css';
 import '@fontsource-variable/space-grotesk';
 import './themes/midnight-observatory.css';
+import '@fontsource-variable/manrope';
+import './themes/tropical-modern.css';
 
 const root = document.getElementById('root');
 

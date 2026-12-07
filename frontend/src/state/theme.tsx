@@ -5,6 +5,7 @@ export const themes = [
   { id: 'apple', name: 'Apple' },
   { id: 'cloud-nine', name: 'Cloud Nine' },
   { id: 'midnight-observatory', name: 'Midnight Observatory' },
+  { id: 'tropical-modern', name: 'Tropical Modern' },
 ] as const;
 export type ThemeId = (typeof themes)[number]['id'];
 

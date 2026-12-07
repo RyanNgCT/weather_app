@@ -8,23 +8,31 @@ body,
   height: 100%;
 }
 
-body {
-  @apply text-white antialiased;
-  background:
+/* Apple is also the initial appearance before the saved theme is loaded. */
+:root,
+:root[data-theme='apple'] {
+  --weather-background:
     radial-gradient(120% 80% at 70% 0%, rgba(255, 255, 255, 0.18) 0%, transparent 55%),
     radial-gradient(90% 70% at 10% 100%, rgba(80, 110, 150, 0.55) 0%, transparent 60%),
     linear-gradient(170deg, #6f8aa8 0%, #5a7591 35%, #4a627c 65%, #3c5066 100%);
+}
+
+body {
+  @apply text-white antialiased;
+  background: var(--weather-background);
   background-attachment: fixed;
   background-repeat: no-repeat;
 }
 
 button,
-input {
+input,
+select {
   @apply transition;
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   @apply outline-none ring-2 ring-white/40 ring-offset-0;
 }
 

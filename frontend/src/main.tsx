@@ -12,6 +12,9 @@ import '@fontsource-variable/sora';
 import './themes/aurora-glass.css';
 import '@fontsource-variable/dm-sans';
 import './themes/coastal-calm.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import './themes/radar-room.css';
 
 const root = document.getElementById('root');
 

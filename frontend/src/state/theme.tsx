@@ -4,6 +4,7 @@ import type { ProviderProps } from '../types';
 export const themes = [
   { id: 'apple', name: 'Apple' },
   { id: 'cloud-nine', name: 'Cloud Nine' },
+  { id: 'midnight-observatory', name: 'Midnight Observatory' },
 ] as const;
 export type ThemeId = (typeof themes)[number]['id'];
 

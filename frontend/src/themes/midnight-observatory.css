@@ -1,0 +1,321 @@
+:root[data-theme='midnight-observatory'] {
+  color-scheme: dark;
+  --weather-background:
+    radial-gradient(ellipse at 85% 0%, rgb(37 90 126 / 15%), transparent 55%), #07101f;
+  --weather-ink: 215 234 250;
+  --weather-ink-scale: 0.5;
+  --weather-ink-offset: 0.5;
+  --weather-line: 89 132 166;
+  --weather-line-scale: 0.6;
+  --weather-line-offset: 0.2;
+  --midnight-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+}
+
+:root[data-theme='midnight-observatory'] body {
+  font-family: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-theme='midnight-observatory'] :is(button, input, select):focus-visible {
+  --tw-ring-color: #83d4ff;
+  outline: 2px solid #83d4ff;
+  outline-offset: 3px;
+}
+
+:root[data-theme='midnight-observatory'] ::-webkit-scrollbar-thumb {
+  background: #294561;
+}
+
+:root[data-theme='midnight-observatory'] .weather-sidebar {
+  gap: 0.625rem;
+  padding: 0.875rem;
+  background: #0a1424;
+  backdrop-filter: none;
+}
+
+:root[data-theme='midnight-observatory'] .weather-location-list {
+  gap: 0.5rem;
+}
+
+:root[data-theme='midnight-observatory']
+  :is(.weather-panel, .weather-location-card, .weather-empty) {
+  border-color: #253b53;
+  border-radius: 0.5rem;
+  background: #101d30;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+:root[data-theme='midnight-observatory'] .weather-location-card:hover {
+  border-color: #497a9f;
+  background: #14263c;
+}
+
+:root[data-theme='midnight-observatory'] .weather-location-card[aria-pressed='true'] {
+  border-color: #83d4ff;
+  background: #142b42;
+  box-shadow: inset 3px 0 #83d4ff;
+}
+
+:root[data-theme='midnight-observatory'] .weather-location-card .text-lg {
+  font-size: 1rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-location-card .text-3xl {
+  font-family: var(--midnight-mono);
+  font-size: 1.625rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-delete:hover {
+  background: #4a2539;
+  color: #ffc0cb;
+}
+
+:root[data-theme='midnight-observatory'] .weather-input {
+  min-width: 0;
+  border-color: #304a64;
+  border-radius: 0.375rem;
+  background: #0b1728;
+}
+
+:root[data-theme='midnight-observatory'] .weather-input::placeholder {
+  color: #8fa9bf;
+}
+
+:root[data-theme='midnight-observatory']
+  :is(.weather-add-button, .weather-submit-button, .weather-refresh) {
+  border: 1px solid #50738d;
+  border-radius: 0.375rem;
+  background: #142e47;
+  color: #b4e6ff;
+  box-shadow: none;
+}
+
+:root[data-theme='midnight-observatory']
+  :is(.weather-add-button, .weather-submit-button, .weather-refresh):hover {
+  border-color: #83d4ff;
+  background: #1b3d59;
+}
+
+:root[data-theme='midnight-observatory'] .weather-add-form {
+  border-color: #304a64;
+  border-radius: 0.5rem;
+  background: #101d30;
+}
+
+:root[data-theme='midnight-observatory'] .weather-error {
+  border-color: #805061;
+  background: #361d2d;
+  color: #ffb8c6;
+}
+
+:root[data-theme='midnight-observatory'] .weather-theme-selector select {
+  max-width: 15rem;
+  border-color: #304a64;
+  border-radius: 0.375rem;
+  background: #101d30;
+}
+
+:root[data-theme='midnight-observatory'] .weather-theme-selector option {
+  background: #101d30;
+}
+
+:root[data-theme='midnight-observatory'] .weather-dashboard {
+  gap: 0.75rem;
+  max-width: 80rem;
+  padding: 4.25rem 1rem 1.5rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-current {
+  position: relative;
+  align-items: flex-start;
+  border: 1px solid #304a64;
+  border-top: 2px solid #83d4ff;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  background:
+    linear-gradient(rgb(131 212 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(131 212 255 / 3%) 1px, transparent 1px), #0d1a2c;
+  background-size: 32px 32px;
+  text-align: left;
+}
+
+:root[data-theme='midnight-observatory'] .weather-current h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 1.875rem;
+  font-weight: 500;
+}
+
+:root[data-theme='midnight-observatory'] .weather-temperature {
+  font-family: var(--midnight-mono);
+  font-size: 4.5rem;
+  font-weight: 300;
+  color: #b4e6ff;
+}
+
+:root[data-theme='midnight-observatory']
+  :is(.weather-metric > div, .weather-daily-row, .weather-current .text-sm) {
+  font-family: var(--midnight-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme='midnight-observatory'] :is(.weather-condition, .weather-metric) {
+  gap: 0.625rem;
+  padding: 0.875rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-metric .text-4xl {
+  font-size: 1.75rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-daily-row {
+  grid-template-columns: 3rem 1.5rem 2.5rem minmax(0, 1fr) 2.5rem;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.8125rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-range-track {
+  background: #263e55;
+}
+
+:root[data-theme='midnight-observatory'] .weather-tile-grid {
+  gap: 0.75rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-compass {
+  border-color: #426884;
+  background:
+    linear-gradient(transparent calc(50% - 0.5px), #29445e 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 0.5px),
+      #29445e 50%,
+      transparent calc(50% + 0.5px)
+    ),
+    #0a1728;
+}
+
+:root[data-theme='midnight-observatory'] .weather-compass-needle {
+  background: #ffc66d;
+}
+
+:root[data-theme='midnight-observatory'] :is(.text-amber-300, .text-yellow-300) {
+  color: #ffc66d;
+}
+
+:root[data-theme='midnight-observatory'] :is(.text-sky-300, .text-slate-200) {
+  color: #83d4ff;
+}
+
+:root[data-theme='midnight-observatory'] .weather-map-card {
+  border-color: #304a64;
+  border-radius: 0.5rem;
+}
+
+:root[data-theme='midnight-observatory'] .weather-map-expand {
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
+}
+
+:root[data-theme='midnight-observatory'] :is(.weather-map-control, .weather-map-expand svg) {
+  border: 1px solid #50738d;
+  background: #142e47;
+  color: #c2ebff;
+}
+
+:root[data-theme='midnight-observatory'] .weather-map-control:hover {
+  background: #1b3d59;
+}
+
+:root[data-theme='midnight-observatory'] .weather-map-temperature {
+  border: 1px solid #50738d;
+  background: #101d30;
+  color: #c2ebff;
+  font-family: var(--midnight-mono);
+}
+
+:root[data-theme='midnight-observatory'] .weather-map-pin-selected .weather-map-temperature {
+  border-color: #ffc66d;
+  background: #ffc66d;
+  color: #101d30;
+}
+
+:root[data-theme='midnight-observatory'] .weather-map-dot {
+  border-color: #83d4ff;
+  background: #101d30;
+}
+
+:root[data-theme='midnight-observatory'] :is(.weather-map-notice, .weather-map-error) {
+  border: 1px solid #50738d;
+  background: rgb(16 29 48 / 96%);
+  color: #d7eafa;
+}
+
+@media (min-width: 768px) {
+  :root[data-theme='midnight-observatory'] .weather-sidebar {
+    width: 19rem;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-current {
+    padding-right: 12rem;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-temperature {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    margin: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root[data-theme='midnight-observatory'] .weather-dashboard:has(.weather-current) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr);
+    grid-template-areas:
+      'current current'
+      'condition metrics'
+      'hourly metrics'
+      'daily metrics'
+      'map metrics'
+      'footer footer';
+    align-items: start;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-current {
+    grid-area: current;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-condition {
+    grid-area: condition;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-hourly {
+    grid-area: hourly;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-daily {
+    grid-area: daily;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-map-card {
+    grid-area: map;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-tiles {
+    grid-area: metrics;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-tile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-tile-wide {
+    grid-column: 1 / -1;
+  }
+
+  :root[data-theme='midnight-observatory'] .weather-dashboard > footer {
+    grid-area: footer;
+  }
+}

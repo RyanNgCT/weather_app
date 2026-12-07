@@ -4,6 +4,8 @@ import { App } from './App';
 import './index.css';
 import '@fontsource-variable/inter';
 import './themes/cloud-nine.css';
+import '@fontsource-variable/space-grotesk';
+import './themes/midnight-observatory.css';
 
 const root = document.getElementById('root');
 

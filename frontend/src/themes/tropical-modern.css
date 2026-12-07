@@ -1,0 +1,293 @@
+:root[data-theme='tropical-modern'] {
+  color-scheme: light;
+  --weather-background: radial-gradient(ellipse at 90% 0%, #ecefdb, transparent 55%), #f4f1e7;
+  --weather-ink: 30 60 46;
+  --weather-ink-scale: 0.4;
+  --weather-ink-offset: 0.6;
+  --weather-line: 211 218 199;
+  --weather-line-scale: 0;
+  --weather-line-offset: 1;
+}
+
+:root[data-theme='tropical-modern'] body {
+  font-family: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-theme='tropical-modern'] :is(button, input, select):focus-visible {
+  --tw-ring-color: #267553;
+  outline: 2px solid #267553;
+  outline-offset: 3px;
+}
+
+:root[data-theme='tropical-modern'] ::-webkit-scrollbar-thumb {
+  background: #b3c2a8;
+}
+
+:root[data-theme='tropical-modern'] .weather-sidebar {
+  gap: 1rem;
+  padding: 1.25rem;
+  background: #f9f6ed;
+  backdrop-filter: none;
+}
+
+:root[data-theme='tropical-modern'] .weather-location-list {
+  gap: 0.75rem;
+}
+
+:root[data-theme='tropical-modern'] :is(.weather-panel, .weather-location-card, .weather-empty) {
+  border-color: #dbe0cd;
+  border-radius: 1.25rem;
+  background: #fffdf5;
+  box-shadow: 0 4px 18px rgb(38 70 47 / 4%);
+  backdrop-filter: none;
+}
+
+:root[data-theme='tropical-modern'] .weather-location-card:hover {
+  border-color: #91ab83;
+  background: #f4f6e9;
+}
+
+:root[data-theme='tropical-modern'] .weather-location-card[aria-pressed='true'] {
+  border-color: #719369;
+  background: #eaf0e1;
+  box-shadow: inset 3px 0 #356947;
+}
+
+:root[data-theme='tropical-modern'] .weather-location-card .text-3xl {
+  font-weight: 650;
+}
+
+:root[data-theme='tropical-modern'] .weather-delete:hover {
+  background: #fae5de;
+  color: #9c3e30;
+}
+
+:root[data-theme='tropical-modern'] .weather-input {
+  min-width: 0;
+  border-color: #d3dac7;
+  border-radius: 0.75rem;
+  background: #f0f2e6;
+}
+
+:root[data-theme='tropical-modern'] .weather-input::placeholder {
+  color: #65785f;
+}
+
+:root[data-theme='tropical-modern'] :is(.weather-add-button, .weather-submit-button) {
+  border: 1px solid #e2b34b;
+  border-radius: 0.875rem;
+  background: #f1c460;
+  color: #293d2c;
+  font-weight: 700;
+}
+
+:root[data-theme='tropical-modern'] :is(.weather-add-button, .weather-submit-button):hover {
+  background: #e9b548;
+}
+
+:root[data-theme='tropical-modern'] .weather-refresh {
+  border-color: transparent;
+  background: #245b46;
+  color: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] .weather-refresh:hover {
+  background: #194732;
+}
+
+:root[data-theme='tropical-modern'] .weather-add-form {
+  border-color: #dbe0cd;
+  border-radius: 1.25rem;
+  padding: 1rem;
+  background: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] .weather-error {
+  border-color: #efbdb0;
+  background: #fff0e9;
+  color: #9c3e30;
+}
+
+:root[data-theme='tropical-modern'] .weather-theme-selector select {
+  border-color: #cbd6bc;
+  border-radius: 0.875rem;
+  background: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] .weather-theme-selector option {
+  background: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] .weather-dashboard {
+  gap: 1.25rem;
+  padding: 1.25rem 1rem;
+}
+
+:root[data-theme='tropical-modern'] .weather-current {
+  --weather-ink: 255 253 245;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  padding: 2rem 1.25rem;
+  background: #245b46;
+}
+
+:root[data-theme='tropical-modern'] .weather-current::before,
+:root[data-theme='tropical-modern'] .weather-current::after {
+  position: absolute;
+  z-index: -1;
+  width: 12rem;
+  height: 18rem;
+  border-radius: 0 100% 0 100%;
+  content: '';
+  pointer-events: none;
+}
+
+:root[data-theme='tropical-modern'] .weather-current::before {
+  top: -7rem;
+  right: -5rem;
+  transform: rotate(20deg);
+  background: rgb(233 242 212 / 9%);
+}
+
+:root[data-theme='tropical-modern'] .weather-current::after {
+  right: 3rem;
+  bottom: -12rem;
+  transform: rotate(-30deg);
+  background: rgb(241 196 96 / 9%);
+}
+
+:root[data-theme='tropical-modern'] .weather-current h1 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 600;
+}
+
+:root[data-theme='tropical-modern'] .weather-temperature {
+  margin-top: 0.75rem;
+  font-size: clamp(5rem, 9vw, 7rem);
+  font-weight: 750;
+  letter-spacing: -0.065em;
+  color: #f1c460;
+}
+
+:root[data-theme='tropical-modern'] :is(.weather-condition, .weather-metric) {
+  padding: 1.25rem;
+}
+
+:root[data-theme='tropical-modern'] .weather-condition {
+  border-top-left-radius: 2.75rem;
+  border-bottom-right-radius: 2.75rem;
+}
+
+:root[data-theme='tropical-modern'] .weather-metric .text-4xl {
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+:root[data-theme='tropical-modern'] .weather-daily-row {
+  grid-template-columns: 3rem 1.5rem 2.5rem minmax(0, 1fr) 2.5rem;
+  gap: 0.5rem;
+  padding: 0.875rem;
+}
+
+:root[data-theme='tropical-modern'] .weather-range-track {
+  background: #e6e8d6;
+}
+
+:root[data-theme='tropical-modern'] .weather-range-track > div {
+  background-image: linear-gradient(to right, #83bca3, #f0c45e, #d28a45);
+}
+
+:root[data-theme='tropical-modern'] .weather-tile-grid {
+  gap: 1rem;
+}
+
+:root[data-theme='tropical-modern'] .weather-compass {
+  border-color: #b6cbb3;
+  background: #edf3e8;
+}
+
+:root[data-theme='tropical-modern'] .weather-compass-needle {
+  background: #356947;
+}
+
+:root[data-theme='tropical-modern'] :is(.text-amber-300, .text-yellow-300) {
+  color: #b17b14;
+}
+
+:root[data-theme='tropical-modern'] :is(.text-sky-300, .text-slate-200) {
+  color: #32745c;
+}
+
+:root[data-theme='tropical-modern'] .weather-map-card {
+  border-color: #dbe0cd;
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 18px rgb(38 70 47 / 4%);
+}
+
+:root[data-theme='tropical-modern'] .weather-map-expand {
+  border-top-left-radius: 1.25rem;
+  border-top-right-radius: 1.25rem;
+}
+
+:root[data-theme='tropical-modern'] :is(.weather-map-control, .weather-map-expand svg) {
+  background: #245b46;
+  color: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] .weather-map-control:hover {
+  background: #194732;
+}
+
+:root[data-theme='tropical-modern'] .weather-map-temperature {
+  background: #fffdf5;
+  color: #245b46;
+  font-family: inherit;
+}
+
+:root[data-theme='tropical-modern'] .weather-map-pin-selected .weather-map-temperature {
+  background: #245b46;
+  color: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] .weather-map-dot {
+  border-color: #356947;
+  background: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] :is(.weather-map-notice, .weather-map-error) {
+  border: 1px solid #cbd6bc;
+  background: rgb(255 253 245 / 96%);
+  color: #1e3c2e;
+}
+
+@media (min-width: 768px) {
+  :root[data-theme='tropical-modern'] .weather-dashboard {
+    padding: 4.25rem 1.5rem 1.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root[data-theme='tropical-modern'] .weather-dashboard:has(.weather-current) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :root[data-theme='tropical-modern']
+    .weather-dashboard
+    > :is(.weather-current, .weather-condition, .weather-hourly, .weather-tiles, footer) {
+    grid-column: 1 / -1;
+  }
+
+  :root[data-theme='tropical-modern'] :is(.weather-daily, .weather-map-card) {
+    align-self: stretch;
+  }
+
+  :root[data-theme='tropical-modern'] .weather-map-card {
+    height: 100%;
+    min-height: 320px;
+  }
+}

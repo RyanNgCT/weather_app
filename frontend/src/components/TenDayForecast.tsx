@@ -51,26 +51,26 @@ export function TenDayForecast({ weather }: TenDayForecastProps) {
   const range = computeWeekRange(days);
 
   return (
-    <section className="rounded-2xl border border-white/15 bg-white/[0.08] backdrop-blur-xl">
-      <header className="flex items-center gap-2 border-b border-white/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
+    <section className="weather-panel weather-daily rounded-2xl border border-line/15 bg-white/[0.08] backdrop-blur-xl">
+      <header className="flex items-center gap-2 border-b border-line/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/60">
         <CalendarIcon />
         <span>{days.length}-Day Forecast</span>
       </header>
-      <ul className="divide-y divide-white/5">
+      <ul className="divide-y divide-line/5">
         {days.length > 0 ? (
           days.map((day, index) => {
             const offsets = barOffsets(day, range);
             return (
               <li
                 key={day.date}
-                className="grid grid-cols-[5rem_2rem_3rem_1fr_3rem] items-center gap-3 px-4 py-3 text-sm"
+                className="weather-daily-row grid grid-cols-[5rem_2rem_3rem_1fr_3rem] items-center gap-3 px-4 py-3 text-sm"
               >
-                <span className="font-medium text-white/95">{labelForDate(day.date, index)}</span>
-                <CloudIcon className="h-5 w-5 text-white/80" />
-                <span className="tabular-nums text-white/60">
+                <span className="font-medium text-ink/95">{labelForDate(day.date, index)}</span>
+                <CloudIcon className="h-5 w-5 text-ink/80" />
+                <span className="tabular-nums text-ink/60">
                   {formatTemperature(day.temperature_low_c)}
                 </span>
-                <div className="relative h-1.5 rounded-full bg-white/10">
+                <div className="weather-range-track relative h-1.5 rounded-full bg-white/10">
                   {offsets && (
                     <div
                       className="absolute top-0 h-1.5 rounded-full bg-gradient-to-r from-sky-300/80 via-amber-300/70 to-orange-300/80"
@@ -78,11 +78,11 @@ export function TenDayForecast({ weather }: TenDayForecastProps) {
                     />
                   )}
                 </div>
-                <span className="text-right tabular-nums text-white/95">
+                <span className="text-right tabular-nums text-ink/95">
                   {formatTemperature(day.temperature_high_c)}
                 </span>
                 {day.forecast && (
-                  <span className="col-span-5 -mt-1 truncate text-xs text-white/60">
+                  <span className="col-span-5 -mt-1 truncate text-xs text-ink/60">
                     {day.forecast}
                   </span>
                 )}
@@ -90,7 +90,7 @@ export function TenDayForecast({ weather }: TenDayForecastProps) {
             );
           })
         ) : (
-          <li className="px-4 py-4 text-sm text-white/55">Forecast unavailable.</li>
+          <li className="px-4 py-4 text-sm text-ink/55">Forecast unavailable.</li>
         )}
       </ul>
     </section>

@@ -19,15 +19,15 @@ export function Sidebar() {
   }, [locations, query]);
 
   return (
-    <aside className="flex max-h-dvh min-h-0 w-full shrink-0 flex-col gap-3 border-r border-white/5 bg-black/20 p-4 backdrop-blur-2xl md:h-full md:w-[22rem]">
+    <aside className="weather-sidebar flex max-h-dvh min-h-0 w-full shrink-0 flex-col gap-3 border-r border-line/5 bg-black/20 p-4 backdrop-blur-2xl md:h-full md:w-[22rem]">
       <div className="relative shrink-0">
-        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
+        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search"
-          className="w-full rounded-lg border border-white/10 bg-white/[0.08] py-2 pl-9 pr-3 text-sm text-white placeholder:text-white/50"
+          className="weather-input w-full rounded-lg border border-line/10 bg-white/[0.08] py-2 pl-9 pr-3 text-sm text-ink placeholder:text-ink/50"
         />
       </div>
 
@@ -35,17 +35,17 @@ export function Sidebar() {
         <AddLocationForm />
       </div>
 
-      <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
+      <div className="weather-location-list flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
         {isLoading && locations.length === 0 ? (
-          <p className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 text-sm text-white/70">
+          <p className="weather-empty rounded-2xl border border-line/10 bg-white/[0.06] p-4 text-sm text-ink/70">
             Loading locations…
           </p>
         ) : filtered.length === 0 && locations.length > 0 ? (
-          <p className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 text-center text-sm text-white/60">
+          <p className="weather-empty rounded-2xl border border-line/10 bg-white/[0.06] p-4 text-center text-sm text-ink/60">
             No matches
           </p>
         ) : filtered.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-white/15 bg-white/[0.04] p-6 text-center text-sm text-white/60">
+          <p className="weather-empty rounded-2xl border border-dashed border-line/15 bg-white/[0.04] p-6 text-center text-sm text-ink/60">
             No locations yet. Add one above.
           </p>
         ) : (

@@ -73,13 +73,13 @@ function LocationPin({
   const icon = useMemo(
     () =>
       divIcon({
-        className: `weather-map-pin${selected ? ' weather-map-pin-selected' : ''}`,
+        className: `weather-map-pin weather-route-${location.id % 6}${selected ? ' weather-map-pin-selected' : ''}`,
         // Only the numeric formatter's output goes into HTML; location text stays in title/alt.
         html: `<span class="weather-map-temperature">${temperature}</span><span class="weather-map-dot"></span>`,
         iconSize: [48, 46],
         iconAnchor: [24, 40],
       }),
-    [temperature, selected],
+    [temperature, selected, location.id],
   );
 
   useEffect(() => {

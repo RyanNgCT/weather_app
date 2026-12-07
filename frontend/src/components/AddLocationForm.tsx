@@ -37,7 +37,7 @@ export function AddLocationForm() {
       <button
         type="button"
         onClick={() => setAdding(true)}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.07] px-3 py-2.5 text-sm font-medium text-white/85 backdrop-blur-xl hover:bg-white/[0.12]"
+        className="weather-add-button flex w-full items-center justify-center gap-2 rounded-2xl border border-line/15 bg-white/[0.07] px-3 py-2.5 text-sm font-medium text-ink/85 backdrop-blur-xl hover:bg-white/[0.12]"
       >
         <PlusIcon />
         <span>Add Location</span>
@@ -48,14 +48,14 @@ export function AddLocationForm() {
   return (
     <form
       onSubmit={onSubmit}
-      className="grid gap-2.5 rounded-2xl border border-white/15 bg-white/[0.1] p-3 backdrop-blur-xl"
+      className="weather-add-form grid gap-2.5 rounded-2xl border border-line/15 bg-white/[0.1] p-3 backdrop-blur-xl"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/60">
         New coordinate
       </p>
       <div className="grid grid-cols-2 gap-2">
         <label className="grid gap-1">
-          <span className="text-[11px] text-white/60">Latitude</span>
+          <span className="text-[11px] text-ink/60">Latitude</span>
           <input
             type="number"
             step="any"
@@ -63,11 +63,11 @@ export function AddLocationForm() {
             onChange={(e) => setLatitude(e.target.value)}
             placeholder="1.3508"
             required
-            className="rounded-md border border-white/15 bg-white/10 px-2 py-1.5 text-sm text-white placeholder:text-white/40"
+            className="weather-input rounded-md border border-line/15 bg-white/10 px-2 py-1.5 text-sm text-ink placeholder:text-ink/40"
           />
         </label>
         <label className="grid gap-1">
-          <span className="text-[11px] text-white/60">Longitude</span>
+          <span className="text-[11px] text-ink/60">Longitude</span>
           <input
             type="number"
             step="any"
@@ -75,7 +75,7 @@ export function AddLocationForm() {
             onChange={(e) => setLongitude(e.target.value)}
             placeholder="103.8390"
             required
-            className="rounded-md border border-white/15 bg-white/10 px-2 py-1.5 text-sm text-white placeholder:text-white/40"
+            className="weather-input rounded-md border border-line/15 bg-white/10 px-2 py-1.5 text-sm text-ink placeholder:text-ink/40"
           />
         </label>
       </div>
@@ -83,20 +83,20 @@ export function AddLocationForm() {
         <button
           type="button"
           onClick={cancel}
-          className="rounded-md px-2.5 py-1.5 text-xs font-medium text-white/70 hover:text-white"
+          className="rounded-md px-2.5 py-1.5 text-xs font-medium text-ink/70 hover:text-ink"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-md bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+          className="weather-submit-button rounded-md bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? 'Adding…' : 'Add'}
         </button>
       </div>
       {submitError && (
-        <p className="rounded-md border border-red-300/30 bg-red-500/15 px-2.5 py-1.5 text-xs text-red-100">
+        <p className="weather-error rounded-md border border-red-300/30 bg-red-500/15 px-2.5 py-1.5 text-xs text-red-100">
           {submitError}
         </p>
       )}

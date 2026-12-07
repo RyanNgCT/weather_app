@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ProviderProps } from '../types';
 
-export const themes = [{ id: 'apple', name: 'Apple' }] as const;
+export const themes = [
+  { id: 'apple', name: 'Apple' },
+  { id: 'cloud-nine', name: 'Cloud Nine' },
+] as const;
 export type ThemeId = (typeof themes)[number]['id'];
 
 const DEFAULT_THEME: ThemeId = 'apple';

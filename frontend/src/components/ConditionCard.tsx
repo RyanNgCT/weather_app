@@ -17,7 +17,7 @@ function ConditionIcon({ kind }: { kind: ConditionKind }) {
       return (
         <div className="relative h-12 w-12">
           <SunIcon className="absolute left-0 top-0 h-8 w-8 text-amber-300" />
-          <CloudIcon className="absolute bottom-0 right-0 h-9 w-9 text-white/90" />
+          <CloudIcon className="absolute bottom-0 right-0 h-9 w-9 text-ink/90" />
         </div>
       );
     case 'rain':
@@ -25,11 +25,11 @@ function ConditionIcon({ kind }: { kind: ConditionKind }) {
     case 'thunder':
       return <BoltIcon className="h-12 w-12 text-yellow-300" />;
     case 'windy':
-      return <WindIcon className="h-12 w-12 text-white/85" />;
+      return <WindIcon className="h-12 w-12 text-ink/85" />;
     case 'haze':
     case 'cloudy':
     case 'unknown':
-      return <CloudIcon className="h-12 w-12 text-white/80" />;
+      return <CloudIcon className="h-12 w-12 text-ink/80" />;
   }
 }
 
@@ -43,24 +43,24 @@ export function ConditionCard({ weather }: ConditionCardProps) {
   return (
     <section
       aria-label="Current condition"
-      className="flex items-center gap-5 rounded-2xl border border-white/15 bg-white/[0.08] p-4 backdrop-blur-xl"
+      className="weather-panel weather-condition flex items-center gap-5 rounded-2xl border border-line/15 bg-white/[0.08] p-4 backdrop-blur-xl"
     >
       <div className="flex h-14 w-14 shrink-0 items-center justify-center" aria-hidden="true">
         <ConditionIcon kind={kind} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/60">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink/60">
           2-Hour Forecast
         </div>
-        <div className="mt-1 text-2xl font-light leading-tight text-white/95">
+        <div className="mt-1 text-2xl font-light leading-tight text-ink/95">
           {condition ?? 'Conditions unavailable'}
         </div>
-        <p className="mt-1 text-xs leading-snug text-white/70">
+        <p className="mt-1 text-xs leading-snug text-ink/70">
           {[area, validPeriod].filter(Boolean).join(' · ') || 'Refresh to load the forecast.'}
         </p>
       </div>
       {observed && (
-        <div className="shrink-0 self-start text-right text-[11px] text-white/55">
+        <div className="shrink-0 self-start text-right text-[11px] text-ink/55">
           Updated
           <br />
           {observed}

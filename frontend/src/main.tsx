@@ -8,6 +8,8 @@ import '@fontsource-variable/space-grotesk';
 import './themes/midnight-observatory.css';
 import '@fontsource-variable/manrope';
 import './themes/tropical-modern.css';
+import '@fontsource-variable/sora';
+import './themes/aurora-glass.css';
 
 const root = document.getElementById('root');
 

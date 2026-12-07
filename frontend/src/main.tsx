@@ -10,6 +10,8 @@ import '@fontsource-variable/manrope';
 import './themes/tropical-modern.css';
 import '@fontsource-variable/sora';
 import './themes/aurora-glass.css';
+import '@fontsource-variable/dm-sans';
+import './themes/coastal-calm.css';
 
 const root = document.getElementById('root');
 

@@ -9,6 +9,7 @@ export const themes = [
   { id: 'aurora-glass', name: 'Aurora Glass' },
   { id: 'coastal-calm', name: 'Coastal Calm' },
   { id: 'radar-room', name: 'Radar Room' },
+  { id: 'soft-clay', name: 'Soft Clay' },
   { id: 'metro-weather', name: 'Metro Weather' },
 ] as const;
 export type ThemeId = (typeof themes)[number]['id'];

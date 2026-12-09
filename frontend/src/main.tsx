@@ -15,6 +15,8 @@ import './themes/coastal-calm.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import './themes/radar-room.css';
+import '@fontsource-variable/nunito-sans';
+import './themes/soft-clay.css';
 import '@fontsource/atkinson-hyperlegible/latin-400.css';
 import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import './themes/metro-weather.css';

@@ -33,6 +33,8 @@ pnpm-debug.log*
 .vscode/
 .idea/
 .claude/
+.opencode/
+opencode.json
 .mise.toml
 .mise.local.toml
 *.swp

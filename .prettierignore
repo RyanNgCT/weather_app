@@ -1,0 +1,8 @@
+**/node_modules/
+**/dist/
+**/.vite/
+**/coverage/
+backend/data/
+backend/logs/
+backend/drizzle/
+package-lock.json

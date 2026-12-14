@@ -539,7 +539,6 @@ export class SingaporeWeatherClient {
       daily_forecast: [],
     };
   }
-
 }
 
 function nearestAreaName(
@@ -629,7 +628,6 @@ function valueForRegion(
   if (!values || !region) return null;
   return numberOrNull(values[region]);
 }
-
 
 function defaultRegions(): RegionMetadata[] {
   return [

@@ -103,7 +103,9 @@ function airQualityPayload(
     code: 0,
     data: {
       regionMetadata,
-      items: [{ date: '2026-12-06', updatedTimestamp, timestamp: '2026-12-06T12:00:00+08:00', readings }],
+      items: [
+        { date: '2026-12-06', updatedTimestamp, timestamp: '2026-12-06T12:00:00+08:00', readings },
+      ],
     },
     errorMsg: '',
   };
@@ -121,14 +123,11 @@ const pm25Payload = airQualityPayload(
 
 // Shaped like the live GET /v2/real-time/api/twenty-four-hr-forecast response. The regional text
 // differs per period and per region so a test can tell which one was picked.
-function regionalPeriod(
-  text: string,
-  regions: Record<string, string>,
-  start: string,
-  end: string,
-) {
+function regionalPeriod(text: string, regions: Record<string, string>, start: string, end: string) {
   return {
-    regions: Object.fromEntries(Object.entries(regions).map(([name, t]) => [name, { code: 'XX', text: t }])),
+    regions: Object.fromEntries(
+      Object.entries(regions).map(([name, t]) => [name, { code: 'XX', text: t }]),
+    ),
     timePeriod: { text, start, end },
   };
 }
@@ -150,13 +149,25 @@ const twentyFourHourPayload = {
         periods: [
           regionalPeriod(
             'Midday to 6 pm 06 Dec',
-            { east: 'Thundery Showers', west: 'Showers', north: 'Cloudy', south: 'Fair', central: 'Light Rain' },
+            {
+              east: 'Thundery Showers',
+              west: 'Showers',
+              north: 'Cloudy',
+              south: 'Fair',
+              central: 'Light Rain',
+            },
             '2026-12-06T12:00:00+08:00',
             '2026-12-06T18:00:00+08:00',
           ),
           regionalPeriod(
             '6 pm 06 Dec to 6 am 07 Dec',
-            { east: 'Cloudy', west: 'Cloudy', north: 'Cloudy', south: 'Cloudy', central: 'Fair (Night)' },
+            {
+              east: 'Cloudy',
+              west: 'Cloudy',
+              north: 'Cloudy',
+              south: 'Cloudy',
+              central: 'Fair (Night)',
+            },
             '2026-12-06T18:00:00+08:00',
             '2026-12-07T06:00:00+08:00',
           ),
@@ -174,7 +185,11 @@ const fourDayPayload = {
       update_timestamp: '2026-12-06T05:11:16+08:00',
       timestamp: '2026-12-06T05:02:00+08:00',
       forecasts: [
-        { date: '2026-12-07', forecast: 'Afternoon thundery showers', temperature: { high: 34, low: 24 } },
+        {
+          date: '2026-12-07',
+          forecast: 'Afternoon thundery showers',
+          temperature: { high: 34, low: 24 },
+        },
         { date: '2026-12-08', forecast: 'Fair and warm', temperature: { high: 33, low: 25 } },
         { date: '2026-12-09', forecast: 'Cloudy', temperature: { high: 32, low: 24 } },
         { date: '2026-12-10', forecast: 'Light rain', temperature: { high: 31, low: 23 } },
@@ -251,7 +266,9 @@ describe('SingaporeWeatherClient.getCurrentWeather (two-hr-forecast)', () => {
   });
 
   it('falls back to the first forecast when no area has coordinates', async () => {
-    stubFetch({ 'two-hr-forecast': { ...twoHourPayload, data: { ...twoHourPayload.data, area_metadata: [] } } });
+    stubFetch({
+      'two-hr-forecast': { ...twoHourPayload, data: { ...twoHourPayload.data, area_metadata: [] } },
+    });
 
     const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.35, 103.85);
 
@@ -665,8 +682,18 @@ describe('SingaporeWeatherClient.getCurrentWeather (24-hour and 4-day forecasts)
     const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
 
     expect(snapshot.daily_forecast).toEqual([
-      { date: '2026-12-07', forecast: 'Afternoon thundery showers', temperature_low_c: 24, temperature_high_c: 34 },
-      { date: '2026-12-08', forecast: 'Fair and warm', temperature_low_c: 25, temperature_high_c: 33 },
+      {
+        date: '2026-12-07',
+        forecast: 'Afternoon thundery showers',
+        temperature_low_c: 24,
+        temperature_high_c: 34,
+      },
+      {
+        date: '2026-12-08',
+        forecast: 'Fair and warm',
+        temperature_low_c: 25,
+        temperature_high_c: 33,
+      },
       { date: '2026-12-09', forecast: 'Cloudy', temperature_low_c: 24, temperature_high_c: 32 },
       { date: '2026-12-10', forecast: 'Light rain', temperature_low_c: 23, temperature_high_c: 31 },
     ]);
@@ -684,7 +711,9 @@ describe('SingaporeWeatherClient.getCurrentWeather (24-hour and 4-day forecasts)
   });
 
   it('treats a missing 24-hour temperature as null, not 0', async () => {
-    const payload = structuredClone(twentyFourHourPayload) as { data: { records: Array<{ general: object }> } };
+    const payload = structuredClone(twentyFourHourPayload) as {
+      data: { records: Array<{ general: object }> };
+    };
     payload.data.records[0].general = {};
     stubFetch({ 'twenty-four-hr-forecast': payload });
 
@@ -696,7 +725,10 @@ describe('SingaporeWeatherClient.getCurrentWeather (24-hour and 4-day forecasts)
 
   it('treats a null temperature in the 4-day forecast as null, not 0', async () => {
     const payload = structuredClone(fourDayPayload);
-    (payload.items[0].forecasts[0] as { temperature: unknown }).temperature = { high: null, low: '' };
+    (payload.items[0].forecasts[0] as { temperature: unknown }).temperature = {
+      high: null,
+      low: '',
+    };
     stubFetch({ '4-day-weather-forecast': payload });
 
     const snapshot = await new SingaporeWeatherClient().getCurrentWeather(1.376, 103.851);
@@ -764,7 +796,9 @@ describe('SingaporeWeatherClient.getCurrentWeather (24-hour and 4-day forecasts)
     const east = await client.getCurrentWeather(1.314, 103.96);
 
     expect(
-      requestedUrls(fetchMock).filter((url) => /(twenty-four-hr-forecast|4-day-weather-forecast)$/.test(url)),
+      requestedUrls(fetchMock).filter((url) =>
+        /(twenty-four-hr-forecast|4-day-weather-forecast)$/.test(url),
+      ),
     ).toHaveLength(2);
     expect(east.forecast_periods[0].forecast).toBe('Thundery Showers');
   });

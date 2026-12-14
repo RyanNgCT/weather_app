@@ -66,14 +66,14 @@ Generated files and build output are excluded in `.prettierignore`.
 
 ## API
 
-| Method | Endpoint                     | Description                    |
-| ------ | ---------------------------- | ------------------------------ |
-| `GET`  | `/health`                    | Health check                   |
-| `GET`  | `/api/locations`             | List all locations             |
-| `POST` | `/api/locations`             | Create a location              |
-| `GET`  | `/api/locations/:id`         | Get a single location          |
-| `POST` | `/api/locations/:id/refresh` | Refresh weather for a location |
-| `DELETE` | `/api/locations/:id`       | Delete a location (204, or 404 if it does not exist) |
+| Method   | Endpoint                     | Description                                          |
+| -------- | ---------------------------- | ---------------------------------------------------- |
+| `GET`    | `/health`                    | Health check                                         |
+| `GET`    | `/api/locations`             | List all locations                                   |
+| `POST`   | `/api/locations`             | Create a location                                    |
+| `GET`    | `/api/locations/:id`         | Get a single location                                |
+| `POST`   | `/api/locations/:id/refresh` | Refresh weather for a location                       |
+| `DELETE` | `/api/locations/:id`         | Delete a location (204, or 404 if it does not exist) |
 
 Create a location:
 
@@ -151,19 +151,19 @@ weather-starter/
 
 All endpoints are on `https://api-open.data.gov.sg`. No API key is required for basic usage, but you may hit rate limits during heavy development.
 
-| Endpoint                                       | Docs                                                                                        | Notes                                                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `GET /v2/real-time/api/two-hr-forecast`        | [2-hour Forecast](https://data.gov.sg/datasets/d_3f9e064e25005b0e42969944ccaf2e7a/view)     | Used by this app. Response includes `area_metadata` and area forecasts.                       |
-| `GET /v2/real-time/api/air-temperature`        | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Temperature in Celsius from weather stations.                               |
-| `GET /v2/real-time/api/relative-humidity`      | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Humidity percentage from weather stations.                                  |
-| `GET /v2/real-time/api/rainfall`               | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Rainfall in mm (5-minute total) from rainfall stations.                     |
-| `GET /v2/real-time/api/wind-speed`             | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Wind speed in knots from weather stations.                                  |
-| `GET /v2/real-time/api/wind-direction`         | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Wind direction in degrees from weather stations.                            |
-| `GET /v2/real-time/api/uv`                     | [UV Index](https://data.gov.sg/collections/uv-index/view)                                   | Used by this app. Latest hourly nationwide UV index (not per location).                       |
-| `GET /v2/real-time/api/psi`                    | [Pollutant Standards Index](https://data.gov.sg/collections/pollutant-standards-index/view) | Used by this app. `psi_twenty_four_hourly` per region (north, south, east, west, central).    |
-| `GET /v2/real-time/api/pm25`                   | [PM2.5](https://data.gov.sg/collections/pm25/view)                                          | Used by this app. `pm25_one_hourly` per region, in ug/m3.                                     |
-| `GET /v2/real-time/api/twenty-four-hr-forecast` | [Weather Forecast](https://data.gov.sg/collections/weather-forecast/view)                  | Used by this app. 24-hour forecast: today's low/high and per-region text for each time period. |
-| `GET /v1/environment/4-day-weather-forecast`   | [Weather Forecast](https://data.gov.sg/collections/weather-forecast/view)                   | Used by this app, on `api.data.gov.sg`. 4-day outlook with temperature ranges and forecast text. There is no `4-day-weather-forecast` route on the v2 `api-open` host. |
+| Endpoint                                        | Docs                                                                                        | Notes                                                                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v2/real-time/api/two-hr-forecast`         | [2-hour Forecast](https://data.gov.sg/datasets/d_3f9e064e25005b0e42969944ccaf2e7a/view)     | Used by this app. Response includes `area_metadata` and area forecasts.                                                                                                |
+| `GET /v2/real-time/api/air-temperature`         | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Temperature in Celsius from weather stations.                                                                                                        |
+| `GET /v2/real-time/api/relative-humidity`       | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Humidity percentage from weather stations.                                                                                                           |
+| `GET /v2/real-time/api/rainfall`                | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Rainfall in mm (5-minute total) from rainfall stations.                                                                                              |
+| `GET /v2/real-time/api/wind-speed`              | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Wind speed in knots from weather stations.                                                                                                           |
+| `GET /v2/real-time/api/wind-direction`          | [Realtime Weather Readings](https://data.gov.sg/collections/realtime-weather-readings/view) | Used by this app. Wind direction in degrees from weather stations.                                                                                                     |
+| `GET /v2/real-time/api/uv`                      | [UV Index](https://data.gov.sg/collections/uv-index/view)                                   | Used by this app. Latest hourly nationwide UV index (not per location).                                                                                                |
+| `GET /v2/real-time/api/psi`                     | [Pollutant Standards Index](https://data.gov.sg/collections/pollutant-standards-index/view) | Used by this app. `psi_twenty_four_hourly` per region (north, south, east, west, central).                                                                             |
+| `GET /v2/real-time/api/pm25`                    | [PM2.5](https://data.gov.sg/collections/pm25/view)                                          | Used by this app. `pm25_one_hourly` per region, in ug/m3.                                                                                                              |
+| `GET /v2/real-time/api/twenty-four-hr-forecast` | [Weather Forecast](https://data.gov.sg/collections/weather-forecast/view)                   | Used by this app. 24-hour forecast: today's low/high and per-region text for each time period.                                                                         |
+| `GET /v1/environment/4-day-weather-forecast`    | [Weather Forecast](https://data.gov.sg/collections/weather-forecast/view)                   | Used by this app, on `api.data.gov.sg`. 4-day outlook with temperature ranges and forecast text. There is no `4-day-weather-forecast` route on the v2 `api-open` host. |
 
 Optional API key:
 
@@ -240,11 +240,11 @@ Redesign the app layout and styling. Use polished weather condition cards, meani
 
 Add a map card to the dashboard as part of the themed dashboard experience. Show all saved locations as pins with small weather labels above them. The card can expand into a full-screen map view, but users should continue adding locations through the existing add-location flow rather than creating pins directly from the map.
 
-| Layer    | What to do                                                                                                       |
-| -------- | ---------------------------------------------------------------------------------------------------------------- |
-| Backend  | No changes needed                                                                                                |
-| Frontend | Restyle existing components with Tailwind. Add weather icons, condition-based accents, better mobile states, and a map card using Leaflet/React Leaflet or another map library. |
-| NPM packages | `leaflet`, `react-leaflet` or equivalent |
+| Layer        | What to do                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend      | No changes needed                                                                                                                                                               |
+| Frontend     | Restyle existing components with Tailwind. Add weather icons, condition-based accents, better mobile states, and a map card using Leaflet/React Leaflet or another map library. |
+| NPM packages | `leaflet`, `react-leaflet` or equivalent                                                                                                                                        |
 
 ### 8. Location detail page with charts
 

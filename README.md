@@ -52,6 +52,7 @@ http://weather-starter.localhost:1355
 npm run dev      # Start Express + Vite through Portless
 npm run build    # Build the frontend and compile backend TypeScript
 npm run format   # Format frontend, backend, and project files with Prettier
+npm run lint     # Lint React, TypeScript, and project scripts with ESLint
 npm run start    # Run the compiled production server
 npm test         # Run backend API tests
 npm run test:watch # Run backend API tests in watch mode
@@ -63,6 +64,13 @@ npm run db:migrate  # Apply Drizzle migrations to backend/weather.db
 
 Prettier uses the shared `.prettierrc.json` at the project root for both workspaces.
 Generated files and build output are excluded in `.prettierignore`.
+
+ESLint uses the root `eslint.config.js` for the React frontend, TypeScript backend,
+tests, and project scripts. It applies recommended JavaScript, TypeScript, React,
+and React Hooks rules, with browser globals for frontend source and Node globals
+for backend code and tooling. Generated files and build output are excluded, and
+`eslint-config-prettier` keeps lint rules compatible with Prettier. Run
+`npm run build` separately for TypeScript type checking.
 
 ## API
 

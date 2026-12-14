@@ -51,6 +51,7 @@ http://weather-starter.localhost:1355
 ```bash
 npm run dev      # Start Express + Vite through Portless
 npm run build    # Build the frontend and compile backend TypeScript
+npm run format   # Format frontend, backend, and project files with Prettier
 npm run start    # Run the compiled production server
 npm test         # Run backend API tests
 npm run test:watch # Run backend API tests in watch mode
@@ -59,6 +60,9 @@ npm run reset    # Remove the local SQLite database
 npm run db:generate # Generate Drizzle migrations after schema changes
 npm run db:migrate  # Apply Drizzle migrations to backend/weather.db
 ```
+
+Prettier uses the shared `.prettierrc.json` at the project root for both workspaces.
+Generated files and build output are excluded in `.prettierignore`.
 
 ## API
 

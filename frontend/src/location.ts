@@ -14,14 +14,29 @@ export function supportedCoordinates(latitude: number, longitude: number): boole
 export function detectPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('Location detection is unavailable. Add a location manually.'));
+      reject(
+        new Error('This browser does not support location detection. Add a location manually.'),
+      );
       return;
     }
+    const fail = (code: number) => {
+      clearTimeout(timeout);
+      const message =
+        code === 1
+          ? 'Location permission was denied. Allow location access in your browser or add a location manually.'
+          : code === 3
+            ? 'Location detection timed out. Try again or add a location manually.'
+            : 'Your position is unavailable. Try again or add a location manually.';
+      reject(new Error(message));
+    };
+    // Also settle when the browser never invokes either callback (for example, an unanswered prompt).
+    const timeout = setTimeout(() => fail(3), 15000);
     navigator.geolocation.getCurrentPosition(
-      resolve,
-      () => {
-        reject(new Error('Could not detect your location. Try again or add a location manually.'));
+      (position) => {
+        clearTimeout(timeout);
+        resolve(position);
       },
+      (error) => fail(error.code),
       { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
     );
   });

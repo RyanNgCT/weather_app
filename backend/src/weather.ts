@@ -1,5 +1,11 @@
 export class WeatherProviderError extends Error {}
 
+export interface ForecastArea {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 class WeatherRateLimitError extends WeatherProviderError {}
 
 interface ForecastPayload {
@@ -242,6 +248,42 @@ export class SingaporeWeatherClient {
 
   async fetchLatestForecastPayload(): Promise<ForecastPayload> {
     return this.fetchCached(`${this.apiBaseUrl()}/v2/real-time/api/two-hr-forecast`);
+  }
+
+  async getForecastAreas(): Promise<ForecastArea[]> {
+    const payload = await this.fetchLatestForecastPayload();
+    if (payload.code !== undefined && payload.code !== 0) {
+      throw new WeatherProviderError(payload.errorMsg || 'Forecast area lookup failed');
+    }
+    const metadata = (payload.data ?? payload).area_metadata;
+    const areas: ForecastArea[] = [];
+    for (const entry of Array.isArray(metadata) ? metadata : []) {
+      const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
+      const lat = entry?.label_location?.latitude;
+      const lon = entry?.label_location?.longitude;
+      if (
+        !name ||
+        !['number', 'string'].includes(typeof lat) ||
+        !['number', 'string'].includes(typeof lon) ||
+        String(lat).trim() === '' ||
+        String(lon).trim() === ''
+      )
+        continue;
+      const latitude = Number(lat);
+      const longitude = Number(lon);
+      if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < 1.1 ||
+        latitude > 1.5 ||
+        longitude < 103.6 ||
+        longitude > 104.1
+      )
+        continue;
+      areas.push({ name, latitude, longitude });
+    }
+    if (areas.length === 0) throw new WeatherProviderError('No usable forecast areas');
+    return areas;
   }
 
   async fetchNearestReading(

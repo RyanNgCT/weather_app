@@ -5,7 +5,7 @@ import { useStore } from '../state/store';
 import type { ForecastArea } from '../types';
 
 export function UseMyLocation() {
-  const { create } = useStore();
+  const { createArea } = useStore();
   const busy = useRef(false);
   const attempt = useRef(0);
   const button = useRef<HTMLButtonElement>(null);
@@ -29,9 +29,9 @@ export function UseMyLocation() {
     setSaving(true);
     setProgress(`Adding ${area.name}…`);
     try {
-      await create({ latitude: area.latitude, longitude: area.longitude });
+      const { alreadySaved } = await createArea(area);
       setPending(null);
-      setMessage(`Added: ${area.name}`);
+      setMessage(`${alreadySaved ? 'Already saved' : 'Added'}: ${area.name}`);
     } finally {
       setSaving(false);
     }

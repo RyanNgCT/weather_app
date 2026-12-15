@@ -60,7 +60,8 @@ export interface StoreValue {
   error: unknown;
   select: (id: number | null) => void;
   setAdding: (isAdding: boolean) => void;
-  create: (payload: CreateLocationPayload) => Promise<void>;
+  create: (payload: CreateLocationPayload) => Promise<Location>;
+  createArea: (area: ForecastArea) => Promise<{ location: Location; alreadySaved: boolean }>;
   refresh: (id: number) => Promise<void>;
   remove: (id: number) => Promise<void>;
 }

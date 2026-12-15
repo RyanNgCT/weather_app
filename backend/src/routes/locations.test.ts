@@ -89,6 +89,25 @@ describe('locations API', () => {
     expect(listResponse.body.locations[0].weather.condition).toBe('Cloudy');
   });
 
+  it('keeps different coordinates with the same forecast name distinct and rejects only exact duplicates', async () => {
+    const point = { latitude: 1.352, longitude: 103.852 };
+    const label = { latitude: 1.353, longitude: 103.853 };
+    const manual = await request(app).post('/api/locations').send(point).expect(201);
+    const canonical = await request(app).post('/api/locations').send(label).expect(201);
+    expect(manual.body.weather.area).toBe(canonical.body.weather.area);
+    await request(app).post('/api/locations').send(label).expect(409);
+    const { body } = await request(app).get('/api/locations').expect(200);
+    expect(
+      body.locations.filter(
+        (location: { latitude: number; longitude: number }) =>
+          location.latitude === label.latitude && location.longitude === label.longitude,
+      ),
+    ).toHaveLength(1);
+    expect(body.locations.some((location: { id: number }) => location.id === manual.body.id)).toBe(
+      true,
+    );
+  });
+
   describe('POST /api/locations/:id/refresh', () => {
     it('returns 502 and keeps the last good snapshot when the provider fails', async () => {
       const created = await request(app)

@@ -5,8 +5,15 @@ import {
   refreshLocation,
   deleteLocation,
   logInteraction,
+  ApiRequestError,
 } from '../api';
-import type { CreateLocationPayload, Location, ProviderProps, StoreValue } from '../types';
+import type {
+  CreateLocationPayload,
+  ForecastArea,
+  Location,
+  ProviderProps,
+  StoreValue,
+} from '../types';
 
 const StoreContext = createContext<StoreValue | null>(null);
 
@@ -60,6 +67,7 @@ export function StoreProvider({ children }: ProviderProps) {
           latitude: created.latitude,
           longitude: created.longitude,
         });
+        return created;
       } catch (err) {
         setError(err);
         logInteraction('location_create_failed', {
@@ -71,6 +79,38 @@ export function StoreProvider({ children }: ProviderProps) {
       }
     },
     [load],
+  );
+
+  const createArea = useCallback(
+    async (area: ForecastArea) => {
+      const match = (items: Location[]) =>
+        items.find(
+          (location) =>
+            location.latitude === area.latitude && location.longitude === area.longitude,
+        );
+      const selectExisting = (location: Location) => {
+        setSelectedId(location.id);
+        setError(null);
+        logInteraction('location_existing_selected', { locationId: location.id });
+        return { location, alreadySaved: true };
+      };
+      const existing = match(locations);
+      if (existing) return selectExisting(existing);
+      try {
+        const location = await create({ latitude: area.latitude, longitude: area.longitude });
+        return { location, alreadySaved: false };
+      } catch (error) {
+        if (error instanceof ApiRequestError && error.status === 409) {
+          // Another tab may have saved the same label point since our last listing.
+          const { locations: next } = await listLocations();
+          setLocations(next);
+          const concurrent = match(next);
+          if (concurrent) return selectExisting(concurrent);
+        }
+        throw error;
+      }
+    },
+    [create, locations],
   );
 
   const refresh = useCallback(
@@ -136,6 +176,7 @@ export function StoreProvider({ children }: ProviderProps) {
       if (nextIsAdding) logInteraction('location_form_opened');
     },
     create,
+    createArea,
     refresh,
     remove,
   };

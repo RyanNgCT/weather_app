@@ -108,6 +108,36 @@ describe('locations API', () => {
     );
   });
 
+  it('returns a detail error without writing on failed lookup but keeps a creation after failed weather refresh', async () => {
+    const { createApp } = await import('../server.js');
+    const { WeatherProviderError } = await import('../weather.js');
+    const failingApp = await createApp({
+      serveFrontend: false,
+      enableRequestLogging: false,
+      weatherClient: {
+        async getForecastAreas() {
+          throw new WeatherProviderError('Provider unavailable');
+        },
+        async getCurrentWeather() {
+          throw new WeatherProviderError('Provider unavailable');
+        },
+      },
+    });
+    const before = await request(app).get('/api/locations');
+    const lookup = await request(failingApp).get('/api/forecast-areas').expect(502);
+    expect(lookup.body).toEqual({ detail: 'Provider unavailable' });
+    expect((await request(app).get('/api/locations')).body).toEqual(before.body);
+
+    const created = await request(failingApp)
+      .post('/api/locations')
+      .send({ latitude: 1.36, longitude: 103.86 })
+      .expect(201);
+    expect(created.body.weather.source).toBe('not-refreshed');
+    expect((await request(app).get(`/api/locations/${created.body.id}`).expect(200)).body).toEqual(
+      created.body,
+    );
+  });
+
   describe('POST /api/locations/:id/refresh', () => {
     it('returns 502 and keeps the last good snapshot when the provider fails', async () => {
       const created = await request(app)
@@ -136,7 +166,7 @@ describe('locations API', () => {
       expect(response.body).toEqual({ detail: 'Weather provider rate limit reached (HTTP 429)' });
 
       const after = await request(app).get(`/api/locations/${created.body.id}`).expect(200);
-      expect(after.body.weather.condition).toBe('Cloudy');
+      expect(after.body.weather).toEqual(created.body.weather);
     });
   });
 

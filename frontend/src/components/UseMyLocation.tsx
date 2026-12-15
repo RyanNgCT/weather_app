@@ -29,9 +29,13 @@ export function UseMyLocation() {
     setSaving(true);
     setProgress(`Adding ${area.name}…`);
     try {
-      const { alreadySaved } = await createArea(area);
+      const { location, alreadySaved } = await createArea(area);
       setPending(null);
-      setMessage(`${alreadySaved ? 'Already saved' : 'Added'}: ${area.name}`);
+      setMessage(
+        alreadySaved
+          ? `Already saved: ${area.name}`
+          : `Added: ${area.name}${location.weather.source === 'not-refreshed' ? '. Saved, but weather is unavailable. Try Refresh later.' : ''}`,
+      );
     } finally {
       setSaving(false);
     }
@@ -69,9 +73,14 @@ export function UseMyLocation() {
         );
       }
       setProgress('Finding forecast area…');
-      const { areas } = await listForecastAreas();
+      let area: ForecastArea;
+      try {
+        const { areas } = await listForecastAreas();
+        area = nearestForecastArea(areas, coords.latitude, coords.longitude);
+      } catch {
+        throw new Error('Couldn’t find your forecast area. Try again or add a location manually');
+      }
       if (current !== attempt.current) return;
-      const area = nearestForecastArea(areas, coords.latitude, coords.longitude);
       if (coords.accuracy > 1000) {
         setPending(area);
         setMessage(

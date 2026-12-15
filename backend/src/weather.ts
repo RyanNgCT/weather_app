@@ -252,10 +252,10 @@ export class SingaporeWeatherClient {
 
   async getForecastAreas(): Promise<ForecastArea[]> {
     const payload = await this.fetchLatestForecastPayload();
-    if (payload.code !== undefined && payload.code !== 0) {
+    if (payload?.code !== undefined && payload.code !== 0) {
       throw new WeatherProviderError(payload.errorMsg || 'Forecast area lookup failed');
     }
-    const metadata = (payload.data ?? payload).area_metadata;
+    const metadata = (payload?.data ?? payload)?.area_metadata;
     const areas: ForecastArea[] = [];
     for (const entry of Array.isArray(metadata) ? metadata : []) {
       const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
@@ -282,7 +282,11 @@ export class SingaporeWeatherClient {
         continue;
       areas.push({ name, latitude, longitude });
     }
-    if (areas.length === 0) throw new WeatherProviderError('No usable forecast areas');
+    if (areas.length === 0) {
+      // An unusable successful response is a lookup failure, so a deliberate retry must refetch.
+      this.cache.delete(`${this.apiBaseUrl()}/v2/real-time/api/two-hr-forecast`);
+      throw new WeatherProviderError('No usable forecast areas');
+    }
     return areas;
   }
 
@@ -456,7 +460,7 @@ export class SingaporeWeatherClient {
       if (this.cache.get(url)?.value === value) this.cache.delete(url);
     };
     value.then((payload) => {
-      if (payload.code !== undefined && payload.code !== 0) evict();
+      if (payload?.code !== undefined && payload.code !== 0) evict();
     }, evict);
     return value;
   }

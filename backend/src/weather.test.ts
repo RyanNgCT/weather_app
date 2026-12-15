@@ -276,6 +276,36 @@ describe('SingaporeWeatherClient.getForecastAreas', () => {
     await client.getCurrentWeather(1.375, 103.839);
     expect(requestedUrls(mock).filter((url) => url.endsWith('/two-hr-forecast'))).toHaveLength(1);
   });
+
+  it.each([
+    null,
+    {},
+    { code: 0, data: { area_metadata: [] } },
+    { code: 0, data: { area_metadata: [null, {}, { name: 'Missing coordinates' }] } },
+    { code: 24, errorMsg: 'Provider unavailable' },
+    { status: 503 },
+    new TypeError('Network failure'),
+  ])('rejects an unusable lookup and refetches on deliberate retry (%#)', async (payload) => {
+    stubFetch({ 'two-hr-forecast': payload });
+    const client = new SingaporeWeatherClient();
+    await expect(client.getForecastAreas()).rejects.toBeInstanceOf(WeatherProviderError);
+    const recoveredFetch = stubFetch();
+    expect(await client.getForecastAreas()).toHaveLength(3);
+    expect(recoveredFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the single rate-limit retry for an area lookup', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 429 })
+      .mockResolvedValueOnce({ ok: true, json: async () => twoHourPayload });
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new SingaporeWeatherClient({ rateLimitRetryMs: 0 });
+    expect(await client.getForecastAreas()).toHaveLength(3);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await client.getForecastAreas();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('SingaporeWeatherClient.getCurrentWeather (two-hr-forecast)', () => {

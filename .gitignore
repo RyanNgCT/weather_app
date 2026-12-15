@@ -39,3 +39,6 @@ opencode.json
 .mise.local.toml
 *.swp
 *.swo
+
+# Misc
+plans/

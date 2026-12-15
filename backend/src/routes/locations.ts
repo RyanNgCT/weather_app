@@ -7,11 +7,17 @@ import {
   listLocations,
   updateWeather,
 } from '../db.js';
-import { SingaporeWeatherClient, WeatherProviderError, type WeatherSnapshot } from '../weather.js';
+import {
+  SingaporeWeatherClient,
+  WeatherProviderError,
+  type ForecastArea,
+  type WeatherSnapshot,
+} from '../weather.js';
 import { logger } from '../logger.js';
 
 export interface WeatherClient {
   getCurrentWeather(latitude: number, longitude: number): Promise<WeatherSnapshot>;
+  getForecastAreas(): Promise<ForecastArea[]>;
 }
 
 interface LocationsRouterOptions {
@@ -22,6 +28,18 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
   const router: Router = createRouter();
   const weatherClient =
     options.weatherClient ?? new SingaporeWeatherClient({ apiKey: process.env.WEATHER_API_KEY });
+
+  router.get('/forecast-areas', async (_request, response, next) => {
+    try {
+      response.json({ areas: await weatherClient.getForecastAreas() });
+    } catch (error) {
+      if (error instanceof WeatherProviderError) {
+        response.status(502).json({ detail: error.message });
+        return;
+      }
+      next(error);
+    }
+  });
 
   router.get('/locations', async (_request, response, next) => {
     try {

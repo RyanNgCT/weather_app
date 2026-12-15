@@ -238,6 +238,46 @@ function requestedUrls(fetchMock: ReturnType<typeof stubFetch>): string[] {
   return fetchMock.mock.calls.map((call) => call[0]);
 }
 
+describe('SingaporeWeatherClient.getForecastAreas', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('maps named label points and ignores invalid metadata', async () => {
+    stubFetch({
+      'two-hr-forecast': {
+        code: 0,
+        data: {
+          area_metadata: [
+            ...twoHourPayload.data.area_metadata,
+            null,
+            {},
+            { name: 'Missing' },
+            { name: 'Blank', label_location: { latitude: '', longitude: 103.8 } },
+            { name: 'Null', label_location: { latitude: null, longitude: 103.8 } },
+            { name: 'Infinite', label_location: { latitude: Infinity, longitude: 103.8 } },
+            { name: 'Outside', label_location: { latitude: 10, longitude: 103.8 } },
+            { name: ' ', label_location: { latitude: 1.3, longitude: 103.8 } },
+            { name: 'Numeric', label_location: { latitude: '1.3', longitude: '103.8' } },
+          ],
+        },
+      },
+    });
+    expect(await new SingaporeWeatherClient().getForecastAreas()).toEqual([
+      { name: 'Ang Mo Kio', latitude: 1.375, longitude: 103.839 },
+      { name: 'Bedok', latitude: 1.321, longitude: 103.924 },
+      { name: 'Jurong West', latitude: 1.34039, longitude: 103.705 },
+      { name: 'Numeric', latitude: 1.3, longitude: 103.8 },
+    ]);
+  });
+
+  it('shares the two-hour feed with the subsequent snapshot', async () => {
+    const mock = stubFetch();
+    const client = new SingaporeWeatherClient();
+    await client.getForecastAreas();
+    await client.getCurrentWeather(1.375, 103.839);
+    expect(requestedUrls(mock).filter((url) => url.endsWith('/two-hr-forecast'))).toHaveLength(1);
+  });
+});
+
 describe('SingaporeWeatherClient.getCurrentWeather (two-hr-forecast)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

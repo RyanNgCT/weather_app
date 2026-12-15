@@ -3,9 +3,10 @@ import { useStore } from '../state/store';
 import { SearchIcon } from './icons';
 import { SidebarCard } from './SidebarCard';
 import { AddLocationForm } from './AddLocationForm';
+import { UseMyLocation } from './UseMyLocation';
 
 export function Sidebar() {
-  const { locations, isLoading } = useStore();
+  const { locations, isLoading, isAdding } = useStore();
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -31,8 +32,9 @@ export function Sidebar() {
         />
       </div>
 
-      <div className="shrink-0">
+      <div className={`grid shrink-0 items-start gap-2 ${isAdding ? '' : 'grid-cols-2'}`}>
         <AddLocationForm />
+        <UseMyLocation />
       </div>
 
       <div className="weather-location-list flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">

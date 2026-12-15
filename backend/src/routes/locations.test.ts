@@ -42,6 +42,9 @@ describe('locations API', () => {
       serveFrontend: false,
       enableRequestLogging: false,
       weatherClient: {
+        async getForecastAreas() {
+          return [{ name: 'Bishan', latitude: 1.35, longitude: 103.85 }];
+        },
         async getCurrentWeather() {
           return weather;
         },
@@ -53,6 +56,15 @@ describe('locations API', () => {
     const { closeDatabase } = await import('../db.js');
     closeDatabase();
     await rm(tempDir, { recursive: true, force: true });
+  });
+
+  it('lists named numeric forecast areas without writing locations', async () => {
+    const before = await request(app).get('/api/locations');
+    const response = await request(app).get('/api/forecast-areas').expect(200);
+    expect(response.body).toEqual({
+      areas: [{ name: 'Bishan', latitude: 1.35, longitude: 103.85 }],
+    });
+    expect((await request(app).get('/api/locations')).body).toEqual(before.body);
   });
 
   it('refreshes weather when a location is created', async () => {
@@ -90,6 +102,9 @@ describe('locations API', () => {
         serveFrontend: false,
         enableRequestLogging: false,
         weatherClient: {
+          async getForecastAreas() {
+            return [];
+          },
           async getCurrentWeather() {
             throw new WeatherProviderError('Weather provider rate limit reached (HTTP 429)');
           },

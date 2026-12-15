@@ -46,6 +46,10 @@ export interface CreateLocationPayload {
   longitude: number;
 }
 
+export interface ForecastArea extends CreateLocationPayload {
+  name: string;
+}
+
 export interface StoreValue {
   locations: Location[];
   selectedId: number | null;

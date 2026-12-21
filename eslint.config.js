@@ -11,6 +11,7 @@ export default defineConfig([
     '**/dist/**',
     '**/coverage/**',
     '**/.vite/**',
+    'docs/.astro/**',
     'backend/drizzle/**',
     'backend/data/**',
     'backend/logs/**',

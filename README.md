@@ -59,18 +59,11 @@ npm run test:watch # Run backend API tests in watch mode
 npm run doctor   # Verify /health and /api/locations
 npm run reset    # Remove the local SQLite database
 npm run db:generate # Generate Drizzle migrations after schema changes
-npm run db:migrate  # Apply Drizzle migrations to backend/weather.db
+npm run db:migrate  # Apply Drizzle migrations via CLI (requires better-sqlite3 or @libsql/client)
 ```
 
-Prettier uses the shared `.prettierrc.json` at the project root for both workspaces.
-Generated files and build output are excluded in `.prettierignore`.
-
-ESLint uses the root `eslint.config.js` for the React frontend, TypeScript backend,
-tests, and project scripts. It applies recommended JavaScript, TypeScript, React,
-and React Hooks rules, with browser globals for frontend source and Node globals
-for backend code and tooling. Generated files and build output are excluded, and
-`eslint-config-prettier` keeps lint rules compatible with Prettier. Run
-`npm run build` separately for TypeScript type checking.
+Prettier handles formatting; ESLint handles linting. Both use shared root configuration.
+Run `npm run build` separately for TypeScript type checking.
 
 ## API
 
@@ -82,6 +75,8 @@ for backend code and tooling. Generated files and build output are excluded, and
 | `GET`    | `/api/locations/:id`         | Get a single location                                |
 | `POST`   | `/api/locations/:id/refresh` | Refresh weather for a location                       |
 | `DELETE` | `/api/locations/:id`         | Delete a location (204, or 404 if it does not exist) |
+| `GET`    | `/api/forecast-areas`        | List usable forecast areas from the two-hour feed    |
+| `POST`   | `/api/logs`                  | Record a frontend interaction event (204)            |
 
 Create a location:
 
@@ -108,11 +103,11 @@ curl -s -i -X DELETE http://weather-starter.localhost:1355/api/locations/1
 The app does not call the external weather API on every page load. It uses a snapshot pattern:
 
 1. Creating a location saves coordinates locally with a placeholder weather status.
-2. The backend immediately refreshes that new location from data.gov.sg, writes the latest snapshot, and returns the updated location.
+2. The backend immediately attempts to refresh that new location from data.gov.sg. On success it writes the latest snapshot and returns the updated location; if the provider fails with `WeatherProviderError`, the location is still returned with `201` and the placeholder snapshot.
 3. Listing locations reads from `backend/weather.db` through Drizzle ORM.
 4. Manual refresh calls data.gov.sg again, writes the latest snapshot back to the local store, and returns the updated location.
 
-A refresh combines eleven data.gov.sg calls: `two-hr-forecast` (condition and area), the five station feeds `air-temperature`, `relative-humidity`, `rainfall`, `wind-speed` and `wind-direction` (value from the station nearest the location that reported one), `uv` (latest nationwide index), and `psi` and `pm25` (24-hour PSI and 1-hour PM2.5 for the nearest of the five regions: north, south, east, west, central), `twenty-four-hr-forecast` (today's low/high and the regional hourly strip, using the nearest region's text for each period) and the 4-day forecast (date, outlook text and low/high per day). If any call fails the whole refresh fails with `502` and the last good snapshot is kept, so a snapshot never ends up with some metrics silently reset.
+A refresh combines eleven data.gov.sg calls: `two-hr-forecast` (condition and area), the five station feeds `air-temperature`, `relative-humidity`, `rainfall`, `wind-speed` and `wind-direction` (value from the station nearest the location that reported one), `uv` (latest nationwide index), and `psi` and `pm25` (24-hour PSI and 1-hour PM2.5 for the nearest of the five regions: north, south, east, west, central), `twenty-four-hr-forecast` (today's low/high and the regional hourly strip, using the nearest region's text for each period) and the 4-day forecast (date, outlook text and low/high per day). During an explicit refresh, if any call fails the whole refresh fails with `502` and the last good snapshot is kept, so a snapshot never ends up with some metrics silently reset.
 
 The feeds are national, so each response is cached in memory for 60 seconds and reused across locations. Without an API key, data.gov.sg answers HTTP 429 to part of an 11-request burst, so a 429 is retried once after 10 seconds. A first refresh can therefore take about 10 seconds when the cache is cold; setting `WEATHER_API_KEY` avoids this.
 
@@ -157,7 +152,7 @@ weather-starter/
 
 ## External API Reference
 
-All endpoints are on `https://api-open.data.gov.sg`. No API key is required for basic usage, but you may hit rate limits during heavy development.
+Endpoints are on `https://api-open.data.gov.sg` except the four-day forecast, which uses `https://api.data.gov.sg`. No API key is required for basic usage, but you may hit rate limits during heavy development.
 
 | Endpoint                                        | Docs                                                                                        | Notes                                                                                                                                                                  |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -182,9 +177,9 @@ npm run dev
 
 ## Feature Tasks
 
-These tasks are ordered from easiest to hardest. Each one builds on the existing codebase and introduces new concepts progressively. File names may differ by implementation, but the product behavior should stay the same.
+These tasks are ordered from easiest to hardest. Each one builds on the existing codebase and introduces new concepts progressively. File names may differ by implementation, but the product behavior should stay the same. Tasks marked **implemented** are already present in this repository; the remaining tasks are still open.
 
-### 1. Delete a location
+### 1. Delete a location (implemented)
 
 Add a `DELETE /api/locations/:id` endpoint and a delete button to each card in `SidebarCard.tsx`.
 
@@ -193,7 +188,7 @@ Add a `DELETE /api/locations/:id` endpoint and a delete button to each card in `
 | Backend  | New DELETE endpoint for saved locations |
 | Frontend | Delete button in `SidebarCard.tsx`      |
 
-### 2. Geolocation + auto-detect
+### 2. Geolocation + auto-detect (implemented)
 
 Add a "Use my location" button that detects the user's position, finds the nearest Singapore forecast area, and adds it automatically. Works on local development origins; if you need HTTPS, run Portless with `PORTLESS_HTTPS=1`.
 
@@ -202,7 +197,7 @@ Add a "Use my location" button that detects the user's position, finds the neare
 | Backend  | No changes needed if nearest-area matching already exists                           |
 | Frontend | New button in `AddLocationForm.tsx` using the Geolocation API. Auto-refresh on add. |
 
-### 3. Singapore area picker
+### 3. Singapore area picker (not implemented)
 
 Replace the manual lat/lon inputs with a searchable dropdown. The 2-hour forecast response includes `area_metadata` with area names and coordinates.
 
@@ -212,7 +207,7 @@ Replace the manual lat/lon inputs with a searchable dropdown. The 2-hour forecas
 | Frontend     | Replace lat/lon fields with a searchable select/autocomplete populated from `area_metadata` |
 | External API | `GET /v2/real-time/api/two-hr-forecast` -> `area_metadata` array                            |
 
-### 4. Current conditions detail
+### 4. Current conditions detail (implemented)
 
 Show temperature, humidity, and rainfall alongside the forecast condition. These endpoints share the same general station-reading pattern with coordinates.
 
@@ -222,17 +217,17 @@ Show temperature, humidity, and rainfall alongside the forecast condition. These
 | Frontend     | Redesign location cards to show current temp prominently, with humidity and rainfall as secondary details            |
 | External API | `GET /v2/real-time/api/air-temperature`, `GET /v2/real-time/api/relative-humidity`, `GET /v2/real-time/api/rainfall` |
 
-### 5. Hourly and multi-day forecast
+### 5. Hourly and multi-day forecast (implemented)
 
-Add a scrollable hourly timeline and a 4-day daily forecast below each location's current conditions. The 24-hour endpoint returns periods by region. The 4-day endpoint returns daily high/low temperature ranges and outlook text. Both are `v1` endpoints with different response shapes from the 2-hour API.
+Add a scrollable hourly timeline and a 4-day daily forecast below each location's current conditions. The 24-hour endpoint returns periods by region. The 4-day endpoint returns daily high/low temperature ranges and outlook text. The app uses the v2 `twenty-four-hr-forecast` endpoint for the regional periods and the v1 `4-day-weather-forecast` endpoint on `api.data.gov.sg` for the daily outlook; both have different response shapes from the 2-hour API. Forecasts are included in each location's `weather` snapshot; there is no separate `/forecast` endpoint.
 
 | Layer        | What to do                                                                                                            |
 | ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Backend      | Add service methods and endpoint(s), such as `GET /api/locations/:id/forecast`                                        |
+| Backend      | Include forecast data in the refresh snapshot (no separate forecast endpoint)                                         |
 | Frontend     | Horizontally scrollable hourly row plus vertical daily list, each showing condition text/icons and temperature ranges |
-| External API | `GET /v1/environment/24-hour-weather-forecast`, `GET /v1/environment/4-day-weather-forecast`                          |
+| External API | `GET /v2/real-time/api/twenty-four-hr-forecast`, `GET /v1/environment/4-day-weather-forecast`                         |
 
-### 6. Wind and atmospheric readings
+### 6. Wind and atmospheric readings (implemented)
 
 Add a wind and atmosphere section showing wind speed and direction. Display wind as a compass arrow or animated indicator.
 
@@ -242,7 +237,7 @@ Add a wind and atmosphere section showing wind speed and direction. Display wind
 | Frontend     | New `WindCompass` or similar component showing direction and speed visually     |
 | External API | `GET /v2/real-time/api/wind-speed`, `GET /v2/real-time/api/wind-direction`      |
 
-### 7. UI overhaul and theming
+### 7. UI overhaul and theming (implemented)
 
 Redesign the app layout and styling. Use polished weather condition cards, meaningful icons, responsive layout, and smooth interaction states. Aim for a modern weather dashboard that still keeps the app's existing workflows obvious.
 
@@ -254,7 +249,7 @@ Add a map card to the dashboard as part of the themed dashboard experience. Show
 | Frontend     | Restyle existing components with Tailwind. Add weather icons, condition-based accents, better mobile states, and a map card using Leaflet/React Leaflet or another map library. |
 | NPM packages | `leaflet`, `react-leaflet` or equivalent                                                                                                                                        |
 
-### 8. Location detail page with charts
+### 8. Location detail page with charts (not implemented)
 
 Add a detail view for each location. Show historical readings over time as line charts for temperature, rainfall, and humidity. Requires storing each refresh as a separate reading instead of overwriting the latest snapshot.
 
@@ -264,7 +259,7 @@ Add a detail view for each location. Show historical readings over time as line 
 | Frontend     | New detail page/route with charts using Recharts, Chart.ts, or a similar charting library |
 | NPM packages | `react-router-dom`, `recharts` or equivalent                                              |
 
-### 9. Multi-location management
+### 9. Multi-location management (not implemented)
 
 Support reordering locations, setting a default/primary location, and swiping between locations on mobile. The primary location shows first on launch.
 

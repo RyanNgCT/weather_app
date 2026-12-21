@@ -4,13 +4,16 @@ import pinoHttpModule from 'pino-http';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { closeDatabase } from './db.js';
 import { createLocationsRouter, type WeatherClient } from './routes/locations.js';
 import { CROSS_ORIGIN_REJECTION_DETAIL, isSameOriginRequest } from './sameOrigin.js';
 import { logger } from './logger.js';
+import { registerGracefulShutdown } from './shutdown.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pinoHttp = pinoHttpModule.default ?? pinoHttpModule;
 const FRONTEND_EVENT_PATTERN = /^[a-z][a-z0-9_.:-]{1,63}$/;
+const LISTEN_HOST = '0.0.0.0';
 const DEFAULT_FRONTEND_DIST_PATH = resolve(__dirname, '..', '..', 'frontend', 'dist');
 const DEFAULT_DOCS_DIST_PATH = resolve(__dirname, '..', '..', 'docs', 'dist');
 const DOCS_NOT_FOUND_FALLBACK = `<!DOCTYPE html>
@@ -139,11 +142,21 @@ export async function createApp(options: AppOptions = {}) {
   return app;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+async function startServer(): Promise<void> {
   const port = Number(process.env.PORT ?? 3000);
   const app = await createApp();
-
-  app.listen(port, '127.0.0.1', () => {
-    logger.info({ url: `http://127.0.0.1:${port}` }, 'Weather Starter listening');
+  const server = app.listen(port, LISTEN_HOST, () => {
+    logger.info({ host: LISTEN_HOST, port }, 'Weather Starter listening');
   });
+
+  registerGracefulShutdown({
+    server,
+    closeDatabase,
+    logger,
+    exit: (code) => process.exit(code),
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await startServer();
 }

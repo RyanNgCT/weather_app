@@ -1,8 +1,7 @@
 import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import pino from 'pino';
-
-const logPath = process.env.LOG_FILE_PATH ?? join(process.cwd(), 'backend', 'logs', 'app.log');
 
 export const logRedaction = {
   paths: [
@@ -16,6 +15,32 @@ export const logRedaction = {
 
 export interface CreateLoggerOptions {
   level?: string;
+}
+
+export interface FileLogStream extends pino.DestinationStream {
+  on(event: 'error', listener: (error: Error) => void): unknown;
+}
+
+export interface DefaultStreamOptions {
+  stdout?: pino.DestinationStream;
+  createFileStream?: (logPath: string) => FileLogStream;
+}
+
+/**
+ * Resolves the optional file log destination:
+ * - `LOG_FILE_PATH` overrides the default when set.
+ * - Production writes to the writable temp directory (`/tmp/weather-app.log` on Linux containers).
+ * - Local development keeps `backend/logs/app.log`.
+ */
+export function resolveLogPath(): string {
+  const configuredPath = process.env.LOG_FILE_PATH?.trim();
+  if (configuredPath) {
+    return configuredPath;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    return join(tmpdir(), 'weather-app.log');
+  }
+  return join(process.cwd(), 'backend', 'logs', 'app.log');
 }
 
 export function getLoggerOptions(): pino.LoggerOptions {
@@ -47,15 +72,36 @@ export function createLogger(
   );
 }
 
-function createDefaultStream(): pino.DestinationStream | undefined {
+/**
+ * Creates the default stdout/file stream pair. Destinations are synchronous so log lines
+ * written during graceful shutdown are not lost when the process exits.
+ * Exported for focused tests of path, fallback, and error-handling behavior.
+ */
+export function createDefaultStream(
+  options: DefaultStreamOptions = {},
+): pino.DestinationStream | undefined {
+  // Tests stay silent and must not create log directories or files.
   if (process.env.NODE_ENV === 'test') {
     return undefined;
   }
-  mkdirSync(join(logPath, '..'), { recursive: true });
-  return pino.multistream([
-    { stream: process.stdout },
-    { stream: pino.destination({ dest: logPath, sync: false }) },
-  ]);
+
+  const stdout = options.stdout ?? pino.destination({ dest: 1, sync: true });
+  const createFileStream =
+    options.createFileStream ??
+    ((logPath: string) => pino.destination({ dest: logPath, sync: true }));
+
+  const logPath = resolveLogPath();
+  try {
+    mkdirSync(dirname(logPath), { recursive: true });
+    const fileStream = createFileStream(logPath);
+    fileStream.on('error', () => {
+      // Keep stdout logging available if the optional log file cannot be written.
+    });
+    return pino.multistream([{ stream: stdout }, { stream: fileStream }]);
+  } catch {
+    // File logging is best-effort; stdout remains the primary container log stream.
+    return stdout;
+  }
 }
 
 export const logger = createLogger(createDefaultStream());

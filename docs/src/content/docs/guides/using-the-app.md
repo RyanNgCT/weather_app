@@ -9,9 +9,10 @@ description: Manage saved locations, read weather snapshots, and use the map and
 2. Search forecast areas by name, for example `Bish`, and choose a result such as **Bishan**.
 3. Choose **Add** and wait for the initial weather request.
 
-Selecting a result fills the area's coordinates into the **Enter coordinates** tab, where you can
-adjust them before saving. If the area is already saved, the app selects the existing location and
-reports **Already saved: <area>** instead of creating a duplicate.
+Selecting a result fills the area's coordinates into the **Enter coordinates** mode, where you can
+adjust them before saving. You can also choose **Enter coordinates** at any time to enter latitude
+and longitude manually instead of searching. If the area is already saved, the app selects the
+existing location and reports **Already saved: <area>** instead of creating a duplicate.
 
 Manual coordinates must be within latitude **1.1–1.5** and longitude **103.6–104.1**, inclusive.
 Saving exactly the same coordinate pair twice is rejected. Different coordinates may share a

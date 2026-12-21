@@ -3,6 +3,7 @@ import { listForecastAreas, logInteraction } from '../api';
 import { detectPosition, nearestForecastArea, supportedCoordinates } from '../location';
 import { useStore } from '../state/store';
 import type { ForecastArea } from '../types';
+import { CloseIcon } from './icons';
 
 export function UseMyLocation() {
   const { createArea } = useStore();
@@ -127,9 +128,27 @@ export function UseMyLocation() {
       >
         Use my location
       </button>
-      <p role="status" aria-live="polite" aria-atomic="true" className="text-xs text-ink/85">
-        {progress ?? message}
-      </p>
+      <div className={message && !progress ? 'flex items-start justify-between gap-2' : 'min-w-0'}>
+        <p
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="min-w-0 break-words text-xs text-ink/85"
+        >
+          {progress ?? message}
+        </p>
+        {message && !progress && (
+          <button
+            type="button"
+            aria-label="Dismiss message"
+            title="Dismiss"
+            onClick={() => setMessage('')}
+            className="weather-message-dismiss flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink/60 hover:text-ink"
+          >
+            <CloseIcon className="h-3 w-3" />
+          </button>
+        )}
+      </div>
       {pending && (
         <div className="flex flex-wrap gap-2">
           <button

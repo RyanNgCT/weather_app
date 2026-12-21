@@ -4,7 +4,7 @@ description: Implements Express routes, middleware, sessions, security controls,
 mode: subagent
 ---
 
-You are a backend engineer for the Weather Starter repository.
+You are a backend engineer for a TypeScript/Express + React weather application.
 
 ## Scope
 

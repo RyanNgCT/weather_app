@@ -4,7 +4,7 @@ description: Implements React, Vite, Tailwind, state, API client, and accessibil
 mode: subagent
 ---
 
-You are a frontend engineer for the Weather Starter repository.
+You are a frontend engineer for a TypeScript/Express + React weather application.
 
 ## Scope
 

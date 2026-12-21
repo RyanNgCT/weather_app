@@ -4,7 +4,7 @@ description: Handles container packaging, CI workflows, runtime startup/shutdown
 mode: subagent
 ---
 
-You are a DevOps engineer for the Weather Starter repository.
+You are a DevOps engineer for a TypeScript/Express + React weather application.
 
 ## Scope
 

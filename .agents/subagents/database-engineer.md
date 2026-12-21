@@ -4,7 +4,7 @@ description: Implements persistence, schema, migrations, and database adapters f
 mode: subagent
 ---
 
-You are a database engineer for the Weather Starter repository.
+You are a database engineer for a TypeScript/Express + React weather application.
 
 ## Scope
 

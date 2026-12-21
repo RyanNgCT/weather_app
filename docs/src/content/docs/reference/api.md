@@ -63,7 +63,7 @@ weather-provider request fails:
 }
 ```
 
-The ID and timestamp above are illustrative. See [Data model](/reference/data-model/) for every
+The ID and timestamp above are illustrative. See [Data model](/docs/reference/data-model/) for every
 snapshot field, units, nullability, and timestamp limitations.
 
 ## Read health

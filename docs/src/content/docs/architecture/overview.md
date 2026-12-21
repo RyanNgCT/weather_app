@@ -30,10 +30,10 @@ flowchart TB
 The diagram groups implementation details by responsibility:
 
 - **Frontend:** React context manages state, HTTP helpers use relative `/api` requests, and theme
-  preferences stay in browser local storage. See [Frontend and themes](/architecture/frontend/).
+  preferences stay in browser local storage. See [Frontend and themes](/docs/architecture/frontend/).
 - **Weather client:** `SingaporeWeatherClient` includes the 60-second feed cache and calls both
   provider hosts: ten feeds on `api-open.data.gov.sg` and the four-day forecast on
-  `api.data.gov.sg`. See [Provider feeds](/architecture/backend/#provider-feeds).
+  `api.data.gov.sg`. See [Provider feeds](/docs/architecture/backend/#provider-feeds).
 - **Persistence and logging:** Express accesses the local SQLite file through Drizzle helpers.
   SQLite is not a separate database server. Pino records requests and application events,
   including frontend interactions sent to `/api/logs`; logging is omitted from the diagram.
@@ -99,7 +99,7 @@ omitted from the diagram.
 
 Creation first inserts a placeholder, then attempts weather retrieval. A `WeatherProviderError`
 after insertion still returns **201** with the saved placeholder. Missing-location **404** responses
-and unexpected **500** errors are covered in the [HTTP API reference](/reference/api/).
+and unexpected **500** errors are covered in the [HTTP API reference](/docs/reference/api/).
 
 ## Source map
 
@@ -116,5 +116,5 @@ and unexpected **500** errors are covered in the [HTTP API reference](/reference
 | `frontend/src/components/`        | Sidebar, dashboard, forecasts, metrics, map            |
 | `scripts/`                        | Development, production, health-check, reset launchers |
 
-Read more about the [backend](/architecture/backend/), [frontend](/architecture/frontend/), and
-[stored data](/reference/data-model/).
+Read more about the [backend](/docs/architecture/backend/), [frontend](/docs/architecture/frontend/), and
+[stored data](/docs/reference/data-model/).

@@ -73,7 +73,7 @@ embeds Vite middleware for the React app. You do not need to start a second fron
 configure a cross-origin API URL.
 
 Database initialization creates the SQLite file and applies migrations automatically. Start with
-[Add a location](/guides/using-the-app/#add-a-location) to save your first coordinate.
+[Add a location](/docs/guides/using-the-app/#add-a-location) to save your first coordinate.
 
 ## Verify the running app
 
@@ -115,4 +115,4 @@ The build type-checks and bundles the frontend into `frontend/dist`, then compil
 into `backend/dist`. The start script sets `NODE_ENV=production`; Express serves the built
 frontend and API at `http://127.0.0.1:3000` by default, without Portless.
 
-Continue with the [app guide](/guides/using-the-app/) or [development reference](/development/).
+Continue with the [app guide](/docs/guides/using-the-app/) or [development reference](/docs/development/).

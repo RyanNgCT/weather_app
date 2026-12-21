@@ -94,7 +94,7 @@ message reports the partial failure; the message can be dismissed with its **X**
 
 A cold refresh may be slower because the backend requests 11 feeds. Each HTTP 429 response is
 retried once after 10 seconds. If a provider request still fails, the previous snapshot remains.
-See [provider behavior](/architecture/backend/#caching-timeouts-and-retries).
+See [provider behavior](/docs/architecture/backend/#caching-timeouts-and-retries).
 
 ## Explore the map
 

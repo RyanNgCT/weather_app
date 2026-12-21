@@ -16,7 +16,7 @@ by requests handled by that router.
 Expected provider failures become `WeatherProviderError`. Area lookup and explicit refresh return
 **502** with the provider error message. Unexpected errors reach the final Express error handler,
 which logs the exception and returns **500** with `{ "detail": "Internal server error" }`.
-See the full [HTTP API reference](/reference/api/).
+See the full [HTTP API reference](/docs/reference/api/).
 
 ## Provider feeds
 

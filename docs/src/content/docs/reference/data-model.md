@@ -119,6 +119,6 @@ The contract is represented in `backend/src/schema.ts`, provider types in `backe
 and frontend types in `frontend/src/types.ts`. A stored field change also needs defaults and
 record mappings in `backend/src/db.ts`, plus an intentional migration.
 
-Follow the [migration workflow](/development/#database-migrations) and validate with an isolated
+Follow the [migration workflow](/docs/development/#database-migrations) and validate with an isolated
 database. `backend/weather.db`, `backend/weather.db-wal`, and `backend/weather.db-shm` contain
 local data. Do not delete them to resolve a documentation or build problem.

@@ -13,11 +13,11 @@ This documentation site has been generated with GPT Sol. Do use the advice prese
 
 ## Start here
 
-- [Getting started](/getting-started/): install dependencies and run the app and docs locally.
-- [Using the app](/guides/using-the-app/): add locations, refresh weather, and explore the map.
-- [System architecture](/architecture/overview/): understand the runtime and snapshot lifecycle.
-- [HTTP API](/reference/api/): request bodies, response shapes, and error behavior.
-- [Development](/development/): commands, tests, database migrations, and documentation changes.
+- [Getting started](/docs/getting-started/): install dependencies and run the app and docs locally.
+- [Using the app](/docs/guides/using-the-app/): add locations, refresh weather, and explore the map.
+- [System architecture](/docs/architecture/overview/): understand the runtime and snapshot lifecycle.
+- [HTTP API](/docs/reference/api/): request bodies, response shapes, and error behavior.
+- [Development](/docs/development/): commands, tests, database migrations, and documentation changes.
 
 ## At a glance
 

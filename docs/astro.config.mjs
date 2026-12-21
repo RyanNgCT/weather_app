@@ -3,6 +3,9 @@ import starlight from '@astrojs/starlight';
 import mermaid from 'astro-mermaid';
 
 export default defineConfig({
+  // Documentation is mounted beneath /docs/ by the Express server.
+  base: '/docs',
+  // Add the final production `site` URL here once it is chosen.
   vite: {
     environments: {
       prerender: {
@@ -17,6 +20,10 @@ export default defineConfig({
     mermaid(),
     starlight({
       title: 'Weather Starter',
+      components: {
+        // Adds a "Back to app" link beside the site title on every page, including mobile.
+        SiteTitle: './src/components/SiteTitle.astro',
+      },
       sidebar: [
         { label: 'Overview', slug: '' },
         {

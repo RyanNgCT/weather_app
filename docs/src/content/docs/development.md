@@ -3,7 +3,7 @@ title: Development
 description: Repository commands, checks, isolated tests, migrations, docs authoring, and troubleshooting.
 ---
 
-Run commands from `weather_app`. See [Getting started](/getting-started/) for Node/npm requirements
+Run commands from `weather_app`. See [Getting started](/docs/getting-started/) for Node/npm requirements
 and environment setup.
 
 ## Command reference
@@ -148,5 +148,5 @@ to avoid resolving Express's incompatible version.
 | Refresh finishes but still looks old | Inspect `/api/locations` and backend logs; refresh errors have no dedicated UI banner |
 
 Logs default to `backend/logs/app.log` and stdout. A healthy `/health` response alone does not
-prove that upstream weather requests work. See [backend behavior](/architecture/backend/) for
+prove that upstream weather requests work. See [backend behavior](/docs/architecture/backend/) for
 timeouts and error handling.

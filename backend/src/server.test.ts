@@ -106,6 +106,20 @@ describe('server API', () => {
       expect(logger.info).not.toHaveBeenCalled();
     });
 
+    it('keeps body-parser errors on non-location routes unchanged and cookie-free', async () => {
+      const response = await request(app)
+        .post('/api/logs')
+        .set('Origin', 'http://evil.example')
+        .set('Content-Type', 'application/json')
+        .send('{"event":')
+        .expect(500);
+
+      expect(response.body).toEqual({ detail: 'Internal server error' });
+      expect(response.headers['cache-control']).toBeUndefined();
+      expect(response.headers['set-cookie']).toBeUndefined();
+      expect(logger.info).not.toHaveBeenCalled();
+    });
+
     it('rejects a missing request body', async () => {
       const response = await request(app).post('/api/logs').expect(422);
 

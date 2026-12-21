@@ -252,18 +252,21 @@ describe('server documentation routing', () => {
     expect(asset.text).toContain('__reactAssetFixture');
   });
 
-  it('keeps /health and existing API routes working without setting cookies', async () => {
+  it('keeps /health and shared API routes cookie-free while location APIs set the session cookie', async () => {
     const health = await request(app).get('/health').expect(200);
     expect(health.body).toEqual({ status: 'healthy' });
     expect(health.headers['set-cookie']).toBeUndefined();
-
-    const locations = await request(app).get('/api/locations').expect(200);
-    expect(locations.body).toEqual({ locations: [] });
-    expect(locations.headers['set-cookie']).toBeUndefined();
 
     weatherClient.getForecastAreas.mockResolvedValueOnce([]);
     const forecastAreas = await request(app).get('/api/forecast-areas').expect(200);
     expect(forecastAreas.body).toEqual({ areas: [] });
     expect(forecastAreas.headers['set-cookie']).toBeUndefined();
+
+    const locations = await request(app).get('/api/locations').expect(200);
+    expect(locations.body).toEqual({ locations: [] });
+    expect(locations.headers['cache-control']).toBe('private, no-store');
+    expect(locations.headers['set-cookie']).toEqual([
+      expect.stringMatching(/^__Host-weather-visitor=[A-Za-z0-9_-]{43}; /),
+    ]);
   });
 });

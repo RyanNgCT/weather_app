@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createLocationsRouter, type WeatherClient } from './routes/locations.js';
+import { CROSS_ORIGIN_REJECTION_DETAIL, isSameOriginRequest } from './sameOrigin.js';
 import { logger } from './logger.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -47,6 +48,17 @@ export async function createApp(options: AppOptions = {}) {
   if (enableRequestLogging) {
     app.use(pinoHttp({ logger }));
   }
+
+  // Location APIs must be guarded before body parsing so malformed or oversized
+  // JSON cannot bypass cache-control headers or cross-origin mutation checks.
+  app.use('/api/locations', (request, response, next) => {
+    response.setHeader('Cache-Control', 'private, no-store');
+    if (!isSameOriginRequest(request)) {
+      response.status(403).json({ detail: CROSS_ORIGIN_REJECTION_DETAIL });
+      return;
+    }
+    next();
+  });
 
   app.use(express.json());
 

@@ -1,4 +1,4 @@
-import type { Router } from 'express';
+import type { RequestHandler, Router } from 'express';
 import { Router as createRouter } from 'express';
 import {
   createLocation,
@@ -7,6 +7,8 @@ import {
   listLocations,
   updateWeather,
 } from '../db.js';
+import { CROSS_ORIGIN_REJECTION_DETAIL, isSameOriginRequest } from '../sameOrigin.js';
+import { createSessionMiddleware } from '../visitors.js';
 import {
   SingaporeWeatherClient,
   WeatherProviderError,
@@ -40,6 +42,17 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
       next(error);
     }
   });
+
+  const sessionMiddleware = createSessionMiddleware();
+  const locationSessionMiddleware: RequestHandler = (request, response, next) => {
+    response.setHeader('Cache-Control', 'private, no-store');
+    if (!isSameOriginRequest(request)) {
+      response.status(403).json({ detail: CROSS_ORIGIN_REJECTION_DETAIL });
+      return;
+    }
+    void sessionMiddleware(request, response, next);
+  };
+  router.use('/locations', locationSessionMiddleware);
 
   router.get('/locations', async (_request, response, next) => {
     try {

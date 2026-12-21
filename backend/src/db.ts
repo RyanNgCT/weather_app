@@ -3,7 +3,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
 import { createDatabaseAdapter, runMigrations } from './dbAdapter.js';
 import { resolveDatabaseConfig } from './dbConfig.js';
-import { locations, type WeatherSnapshot } from './schema.js';
+import { locations, visitors, type WeatherSnapshot } from './schema.js';
 
 export interface LocationRecord {
   id: number;
@@ -13,7 +13,15 @@ export interface LocationRecord {
   weather: WeatherSnapshot;
 }
 
+export interface VisitorRecord {
+  id: number;
+  tokenHash: string;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
 type LocationRow = typeof locations.$inferSelect;
+type VisitorRow = typeof visitors.$inferSelect;
 
 const defaultWeather: WeatherSnapshot = {
   condition: 'Not refreshed',
@@ -37,7 +45,7 @@ const defaultWeather: WeatherSnapshot = {
 };
 
 const adapter = createDatabaseAdapter(resolveDatabaseConfig());
-const db = drizzle(adapter.query, adapter.batch, { schema: { locations } });
+const db = drizzle(adapter.query, adapter.batch, { schema: { locations, visitors } });
 await runMigrations(adapter, join(process.cwd(), 'backend', 'drizzle'));
 
 export async function listLocations(): Promise<LocationRecord[]> {
@@ -101,13 +109,68 @@ export async function deleteLocation(id: number): Promise<boolean> {
   return row !== undefined;
 }
 
+export async function findVisitorByTokenHash(tokenHash: string): Promise<VisitorRecord | null> {
+  const row = await db.select().from(visitors).where(eq(visitors.tokenHash, tokenHash)).get();
+  return row ? visitorRowToRecord(row) : null;
+}
+
+export async function createVisitor(tokenHash: string, timestamp: string): Promise<VisitorRecord> {
+  const row = await db
+    .insert(visitors)
+    .values({ tokenHash, createdAt: timestamp, lastUsedAt: timestamp })
+    .returning()
+    .get();
+
+  return visitorRowToRecord(row);
+}
+
+/** Updates a visitor's last-used timestamp. Returns false when no such visitor exists. */
+export async function touchVisitorLastUsedAt(id: number, timestamp: string): Promise<boolean> {
+  const row = await db
+    .update(visitors)
+    .set({ lastUsedAt: timestamp })
+    .where(eq(visitors.id, id))
+    .returning({ id: visitors.id })
+    .get();
+
+  return row !== undefined;
+}
+
+/**
+ * Deletes visitors whose last_used_at is at or before `cutoff`, along with the
+ * locations they own. Legacy locations (visitor_id IS NULL) and active visitors
+ * are never touched. Both deletes run in one batch/transaction so a failure rolls
+ * both back. visitors.last_used_at is not indexed yet; add an index in a future
+ * migration if the hourly cleanup scan becomes a performance concern.
+ */
+export async function pruneExpiredVisitors(cutoff: string | Date): Promise<void> {
+  const cutoffTimestamp = typeof cutoff === 'string' ? cutoff : cutoff.toISOString();
+  await adapter.batch([
+    {
+      sql: 'DELETE FROM locations WHERE visitor_id IN (SELECT id FROM visitors WHERE last_used_at <= ?)',
+      params: [cutoffTimestamp],
+      method: 'run',
+    },
+    {
+      sql: 'DELETE FROM visitors WHERE last_used_at <= ?',
+      params: [cutoffTimestamp],
+      method: 'run',
+    },
+  ]);
+}
+
 export async function closeDatabase(): Promise<void> {
   await adapter.close();
 }
 
 export async function resetStore(): Promise<void> {
   await db.delete(locations).run();
-  await adapter.query("DELETE FROM sqlite_sequence WHERE name = 'locations'", [], 'run');
+  await db.delete(visitors).run();
+  await adapter.query(
+    "DELETE FROM sqlite_sequence WHERE name IN ('locations', 'visitors')",
+    [],
+    'run',
+  );
 }
 
 function weatherToColumns(weather: WeatherSnapshot) {
@@ -130,6 +193,15 @@ function weatherToColumns(weather: WeatherSnapshot) {
     airQualityRegion: weather.air_quality_region,
     forecastPeriods: weather.forecast_periods,
     dailyForecast: weather.daily_forecast,
+  };
+}
+
+function visitorRowToRecord(row: VisitorRow): VisitorRecord {
+  return {
+    id: row.id,
+    tokenHash: row.tokenHash,
+    createdAt: row.createdAt,
+    lastUsedAt: row.lastUsedAt,
   };
 }
 

@@ -1,0 +1,6 @@
+# Keep bundled Drizzle migrations byte-stable across Windows and Linux checkouts.
+# Verification also accepts LF- and CRLF-normalized hashes for older checkouts.
+backend/drizzle/** text eol=lf
+
+# Keep SQL sources LF in the repository on every platform.
+*.sql text eol=lf

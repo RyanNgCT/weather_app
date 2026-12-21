@@ -1,8 +1,8 @@
-import { join } from 'node:path';
 import { and, desc, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
 import { createDatabaseAdapter, runMigrations } from './dbAdapter.js';
 import { resolveDatabaseConfig } from './dbConfig.js';
+import { defaultMigrationsFolder, verifySchema } from './schemaVerification.js';
 import { locations, visitors, type WeatherSnapshot } from './schema.js';
 
 export interface LocationRecord {
@@ -46,7 +46,27 @@ const defaultWeather: WeatherSnapshot = {
 
 const adapter = createDatabaseAdapter(resolveDatabaseConfig());
 const db = drizzle(adapter.query, adapter.batch, { schema: { locations, visitors } });
-await runMigrations(adapter, join(process.cwd(), 'backend', 'drizzle'));
+const migrationsFolder = defaultMigrationsFolder();
+
+if (process.env.NODE_ENV === 'production') {
+  // Production containers verify the expected schema instead of racing to
+  // apply migrations at startup. Operators run the explicit migration command
+  // (`node backend/dist/migrate.js --hosted` in containers/CI, or
+  // `npm run db:migrate:hosted` in a development checkout) before deploying.
+  try {
+    await verifySchema(adapter, migrationsFolder);
+  } catch (error) {
+    try {
+      await adapter.close();
+    } catch {
+      // Preserve the clear schema verification error for the operator.
+    }
+    throw error;
+  }
+} else {
+  // Local development and tests keep automatic migrations.
+  await runMigrations(adapter, migrationsFolder);
+}
 
 export async function listLocations(visitorId: number): Promise<LocationRecord[]> {
   return (

@@ -18,7 +18,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "tsx backend/src/migrate.ts",
+    "db:migrate:hosted": "tsx backend/src/migrate.ts --hosted",
+    "db:claim-legacy": "tsx backend/src/claimLegacy.ts"
   },
   "workspaces": [
     "frontend",

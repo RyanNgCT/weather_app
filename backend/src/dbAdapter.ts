@@ -39,6 +39,13 @@ export interface CreateDatabaseAdapterOptions {
   tursoClient?: TursoClient;
 }
 
+export {
+  SCHEMA_MIGRATION_HINT,
+  SchemaVerificationError,
+  defaultMigrationsFolder,
+  verifySchema,
+} from './schemaVerification.js';
+
 export function createLocalAdapter(databasePath: string): DatabaseAdapter {
   mkdirSync(dirname(databasePath), { recursive: true });
   const sqlite = new DatabaseSync(databasePath);
@@ -64,11 +71,7 @@ export function createLocalAdapter(databasePath: string): DatabaseAdapter {
     return { rows: rows.map((row) => Object.values(row)) };
   }
 
-  async function query(
-    sql: string,
-    params: unknown[],
-    method: QueryMethod,
-  ): Promise<QueryResult> {
+  async function query(sql: string, params: unknown[], method: QueryMethod): Promise<QueryResult> {
     return executeStatement(sql, params, method);
   }
 
@@ -103,11 +106,7 @@ export function createTursoAdapter(
   config: { url: string; authToken: string },
   client: TursoClient = createClient({ url: config.url, authToken: config.authToken }),
 ): DatabaseAdapter {
-  async function query(
-    sql: string,
-    params: unknown[],
-    method: QueryMethod,
-  ): Promise<QueryResult> {
+  async function query(sql: string, params: unknown[], method: QueryMethod): Promise<QueryResult> {
     const result = await client.execute({ sql, args: params as InValue[] });
     return mapResultSet(result, method);
   }

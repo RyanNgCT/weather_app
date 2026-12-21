@@ -19,7 +19,7 @@ export default defineConfig({
   integrations: [
     mermaid(),
     starlight({
-      title: 'Weather Starter',
+      title: 'Weather App',
       components: {
         // Adds a "Back to app" link beside the site title on every page, including mobile.
         SiteTitle: './src/components/SiteTitle.astro',

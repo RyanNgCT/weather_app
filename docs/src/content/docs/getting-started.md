@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install dependencies and run Weather Starter and its documentation locally.
+description: Install dependencies and run Weather App and its documentation locally.
 ---
 
 Run all commands from the **`weather_app` repository root**, not from `frontend`, `backend`, or

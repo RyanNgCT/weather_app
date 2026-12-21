@@ -1,9 +1,9 @@
 ---
-title: Weather Starter docs
+title: Weather App docs
 description: Run, use, and develop the Singapore weather dashboard.
 ---
 
-Weather Starter is a TypeScript dashboard for saved Singapore locations and their latest weather
+Weather App is a TypeScript dashboard for saved Singapore locations and their latest weather
 snapshots. An Express backend combines data.gov.sg forecasts and readings, saves them in Turso
 (hosted) or local SQLite, and serves a React frontend. In the deployed container, Express also
 serves this documentation at `/docs/`.

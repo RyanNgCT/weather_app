@@ -3,7 +3,7 @@ title: System overview
 description: Runtime boundaries, source layout, and the saved-snapshot request lifecycle.
 ---
 
-Weather Starter has one Express application, a browser-rendered React dashboard, the built
+Weather App has one Express application, a browser-rendered React dashboard, the built
 Astro/Starlight documentation, and a database selected at startup: Turso in hosted deployments or a
 local SQLite file in development. The backend is the only component that calls weather APIs or
 accesses the database. The browser separately loads map tiles from OpenStreetMap.

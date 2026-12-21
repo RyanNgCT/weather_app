@@ -21,7 +21,7 @@ const DOCS_NOT_FOUND_FALLBACK = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Page not found | Weather Starter docs</title>
+<title>Page not found | Weather App docs</title>
 </head>
 <body>
 <main>

@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: Weather Starter endpoints, anonymous sessions, JSON contracts, validation, and error semantics.
+description: Weather App endpoints, anonymous sessions, JSON contracts, validation, and error semantics.
 ---
 
 The application serves these routes on the same origin as its frontend and documentation. In

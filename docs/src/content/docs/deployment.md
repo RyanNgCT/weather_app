@@ -1,9 +1,9 @@
 ---
 title: Deployment and operations
-description: Deploy Weather Starter with Vercel Containers and Turso.
+description: Deploy Weather App with Vercel Containers and Turso.
 ---
 
-Weather Starter deploys as **one Vercel Container** backed by **one shared Turso database**,
+Weather App deploys as **one Vercel Container** backed by **one shared Turso database**,
 serving `/` (React dashboard), `/docs/` (Astro docs), `/api/*`, and `/health` from one origin.
 Saved locations use anonymous per-browser sessions: no accounts, cross-device sync, or recovery;
 clearing the cookie starts a new list. See the [HTTP API](/docs/reference/api/) and

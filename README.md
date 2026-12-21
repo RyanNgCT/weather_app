@@ -289,7 +289,7 @@ Add a map card to the dashboard as part of the themed dashboard experience. Show
 | Frontend     | Restyle existing components with Tailwind. Add weather icons, condition-based accents, better mobile states, and a map card using Leaflet/React Leaflet or another map library. |
 | NPM packages | `leaflet`, `react-leaflet` or equivalent                                                                                                                                        |
 
-### 8. Location detail page with charts (not implemented)
+### 8. Location detail page with charts (to implement)
 
 Add a detail view for each location. Show historical readings over time as line charts for temperature, rainfall, and humidity. Requires storing each refresh as a separate reading instead of overwriting the latest snapshot.
 
@@ -299,7 +299,7 @@ Add a detail view for each location. Show historical readings over time as line 
 | Frontend     | New detail page/route with charts using Recharts, Chart.ts, or a similar charting library |
 | NPM packages | `react-router-dom`, `recharts` or equivalent                                              |
 
-### 9. Multi-location management (not implemented)
+### 9. Multi-location management (to implement)
 
 Support reordering locations, setting a default/primary location, and swiping between locations on mobile. The primary location shows first on launch.
 

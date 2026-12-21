@@ -3,7 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import { listForecastAreas } from '../api';
 import { useStore } from '../state/store';
 import type { ForecastArea } from '../types';
-import { PlusIcon, SearchIcon } from './icons';
+import { CloseIcon, PlusIcon, SearchIcon } from './icons';
 
 const AREA_LISTBOX_ID = 'forecast-area-options';
 
@@ -362,8 +362,23 @@ export function AddLocationForm() {
                 }}
                 disabled={submitting}
                 placeholder="Search area, e.g. Bishan"
-                className="weather-input w-full min-w-0 rounded-md border border-line/15 bg-white/10 py-2 pl-8 pr-3 text-sm text-ink placeholder:text-ink/45 disabled:cursor-not-allowed disabled:opacity-60"
+                className="weather-input w-full min-w-0 rounded-md border border-line/15 bg-white/10 py-2 pl-8 pr-9 text-sm text-ink placeholder:text-ink/45 disabled:cursor-not-allowed disabled:opacity-60"
               />
+              {query && (
+                <button
+                  type="button"
+                  aria-label="Clear forecast area search"
+                  title="Clear search"
+                  onClick={() => {
+                    handleQueryChange('');
+                    searchInputRef.current?.focus();
+                  }}
+                  disabled={submitting}
+                  className="weather-input-clear absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-ink/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <CloseIcon className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
 
             {areasLoading && (

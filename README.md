@@ -197,7 +197,7 @@ Add a "Use my location" button that detects the user's position, finds the neare
 | Backend  | No changes needed if nearest-area matching already exists                           |
 | Frontend | New button in `AddLocationForm.tsx` using the Geolocation API. Auto-refresh on add. |
 
-### 3. Singapore area picker (not implemented)
+### 3. Singapore area picker (implemented)
 
 Replace the manual lat/lon inputs with a searchable dropdown. The 2-hour forecast response includes `area_metadata` with area names and coordinates.
 

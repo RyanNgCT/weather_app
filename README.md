@@ -21,11 +21,10 @@ The app tracks Singapore locations and stores the latest weather snapshot for ea
 
 ```mermaid
 flowchart LR
-    A["Browser<br/>dashboard at / and docs at /docs/"] -->|"Same-origin /api/* + session cookie"| B["Express app in one container"]
-    B --> C["React dashboard<br/>(frontend/dist)"]
-    B --> D["Astro docs<br/>(docs/dist) at /docs/"]
-    B --> E[("Turso (hosted)<br/>or local SQLite (dev)")]
-    B -->|External API| F["data.gov.sg API<br/>api-open.data.gov.sg"]
+    Browser["Browser"] <-->|Same origin| App["Express container<br/>React dashboard, docs and API"]
+    App <--> DB[("Turso (hosted)<br/>SQLite (local)")]
+    App --> Weather["data.gov.sg<br/>API"]
+    Browser --> Maps["OpenStreetMap<br/>Map tiles"]
 ```
 
 The backend, frontend, and docs are served as one Node process. Express serves `/api/*`, `/health`, the built React app at `/`, and the built docs at `/docs/` (with `/docs` redirecting to `/docs/`). The frontend uses relative `/api` requests, so there is no frontend/backend port configuration or CORS setup.

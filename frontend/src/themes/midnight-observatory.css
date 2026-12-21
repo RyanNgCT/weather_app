@@ -15,7 +15,8 @@
   font-family: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
-:root[data-theme='midnight-observatory'] :is(button, input, select):focus-visible {
+:root[data-theme='midnight-observatory']
+  :is(button, input, select, .weather-docs-link):focus-visible {
   --tw-ring-color: #83d4ff;
   outline: 2px solid #83d4ff;
   outline-offset: 3px;
@@ -128,6 +129,10 @@
 
 :root[data-theme='midnight-observatory'] .weather-theme-selector option {
   background: #101d30;
+}
+
+:root[data-theme='midnight-observatory'] .weather-docs-link {
+  border-radius: 0.375rem;
 }
 
 :root[data-theme='midnight-observatory'] .weather-dashboard {

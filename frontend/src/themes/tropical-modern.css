@@ -13,7 +13,7 @@
   font-family: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
-:root[data-theme='tropical-modern'] :is(button, input, select):focus-visible {
+:root[data-theme='tropical-modern'] :is(button, input, select, .weather-docs-link):focus-visible {
   --tw-ring-color: #267553;
   outline: 2px solid #267553;
   outline-offset: 3px;
@@ -116,6 +116,10 @@
 
 :root[data-theme='tropical-modern'] .weather-theme-selector option {
   background: #fffdf5;
+}
+
+:root[data-theme='tropical-modern'] .weather-docs-link {
+  border-radius: 0.875rem;
 }
 
 :root[data-theme='tropical-modern'] .weather-dashboard {

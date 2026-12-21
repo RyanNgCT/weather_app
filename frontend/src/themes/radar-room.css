@@ -28,7 +28,7 @@
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
-:root[data-theme='radar-room'] :is(button, input, select):focus-visible {
+:root[data-theme='radar-room'] :is(button, input, select, .weather-docs-link):focus-visible {
   --tw-ring-color: #8ae6ad;
   outline: 2px solid #8ae6ad;
   outline-offset: 3px;
@@ -144,6 +144,10 @@
 
 :root[data-theme='radar-room'] .weather-theme-selector option {
   background: #101e20;
+}
+
+:root[data-theme='radar-room'] .weather-docs-link {
+  border-radius: 0.375rem;
 }
 
 :root[data-theme='radar-room'] .weather-dashboard {

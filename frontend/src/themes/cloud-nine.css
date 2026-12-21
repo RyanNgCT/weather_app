@@ -15,7 +15,7 @@
   font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
-:root[data-theme='cloud-nine'] :is(button, input, select):focus-visible {
+:root[data-theme='cloud-nine'] :is(button, input, select, .weather-docs-link):focus-visible {
   --tw-ring-color: #0284c7;
   outline: 2px solid #0284c7;
   outline-offset: 3px;
@@ -106,6 +106,10 @@
 
 :root[data-theme='cloud-nine'] .weather-theme-selector option {
   background: #fff;
+}
+
+:root[data-theme='cloud-nine'] .weather-docs-link {
+  border-radius: 0.875rem;
 }
 
 :root[data-theme='cloud-nine'] .weather-dashboard {

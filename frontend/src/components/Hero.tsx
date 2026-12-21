@@ -5,6 +5,7 @@ import { HourlyStrip } from './HourlyStrip';
 import { TenDayForecast } from './TenDayForecast';
 import { TileGrid } from './Tiles';
 import { MapCard } from './MapCard';
+import { Footer } from './Footer';
 import { formatTemperature, formatTime } from './format';
 
 export function Hero() {
@@ -24,6 +25,7 @@ export function Hero() {
             </div>
           </div>
           <MapCard />
+          <Footer />
         </div>
       </main>
     );
@@ -68,7 +70,7 @@ export function Hero() {
         <MapCard />
         <TileGrid weather={selected.weather} />
 
-        <footer className="mt-2 flex flex-col items-center gap-3 pb-8 text-xs text-ink/55">
+        <Footer>
           <button
             type="button"
             onClick={() => void refresh(selected.id)}
@@ -82,7 +84,7 @@ export function Hero() {
             Weather for {area}
             {source ? ` · ${source}` : ''}
           </p>
-        </footer>
+        </Footer>
       </div>
     </main>
   );

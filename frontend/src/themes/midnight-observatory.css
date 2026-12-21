@@ -96,6 +96,17 @@
   background: #1b3d59;
 }
 
+:root[data-theme='midnight-observatory'] .weather-add-location .weather-add-button {
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+:root[data-theme='midnight-observatory'] .weather-add-location .weather-add-button svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 :root[data-theme='midnight-observatory'] .weather-add-form {
   border-color: #304a64;
   border-radius: 0.5rem;

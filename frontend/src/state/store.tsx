@@ -27,12 +27,19 @@ export function StoreProvider({ children }: ProviderProps) {
   const [isRefreshingAll, setIsRefreshingAll] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const initialLoadRef = useRef<Promise<Location[]> | null>(null);
+  const locationsRef = useRef<Location[]>([]);
   const refreshingAllRef = useRef(false);
+
+  const applyLocations = useCallback((next: Location[]) => {
+    locationsRef.current = next;
+    setLocations(next);
+  }, []);
 
   const load = useCallback(async (): Promise<Location[]> => {
     try {
       const data = await listLocations();
-      setLocations(data.locations);
+      applyLocations(data.locations);
       setError(null);
       return data.locations;
     } catch (err) {
@@ -41,14 +48,23 @@ export function StoreProvider({ children }: ProviderProps) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [applyLocations]);
+
+  const ensureInitialLoad = useCallback((): Promise<Location[]> => {
+    if (!initialLoadRef.current) {
+      // The first locations GET resolves the visitor session, so it must settle
+      // before any location creation request starts.
+      initialLoadRef.current = load().then((next) => {
+        if (next.length > 0) setSelectedId((current) => current ?? next[0].id);
+        return next;
+      });
+    }
+    return initialLoadRef.current;
+  }, [load]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- load-on-mount syncs API → React state
-    load().then((next) => {
-      if (next.length > 0) setSelectedId((current) => current ?? next[0].id);
-    });
-  }, [load]);
+    void ensureInitialLoad();
+  }, [ensureInitialLoad]);
 
   const effectiveSelectedId = (() => {
     if (locations.length === 0) return null;
@@ -60,6 +76,7 @@ export function StoreProvider({ children }: ProviderProps) {
       setError(null);
       logInteraction('location_create_submitted', payload);
       try {
+        await ensureInitialLoad();
         const created = await createLocation(payload);
         const next = await load();
         const targetId = created?.id ?? next[next.length - 1]?.id;
@@ -81,7 +98,7 @@ export function StoreProvider({ children }: ProviderProps) {
         throw err;
       }
     },
-    [load],
+    [ensureInitialLoad, load],
   );
 
   const createArea = useCallback(
@@ -97,7 +114,8 @@ export function StoreProvider({ children }: ProviderProps) {
         logInteraction('location_existing_selected', { locationId: location.id });
         return { location, alreadySaved: true };
       };
-      const existing = match(locations);
+      await ensureInitialLoad();
+      const existing = match(locationsRef.current);
       if (existing) return selectExisting(existing);
       try {
         const location = await create({ latitude: area.latitude, longitude: area.longitude });
@@ -106,14 +124,14 @@ export function StoreProvider({ children }: ProviderProps) {
         if (error instanceof ApiRequestError && error.status === 409) {
           // Another tab may have saved the same label point since our last listing.
           const { locations: next } = await listLocations();
-          setLocations(next);
+          applyLocations(next);
           const concurrent = match(next);
           if (concurrent) return selectExisting(concurrent);
         }
         throw error;
       }
     },
-    [create, locations],
+    [applyLocations, create, ensureInitialLoad],
   );
 
   const refresh = useCallback(
@@ -185,7 +203,7 @@ export function StoreProvider({ children }: ProviderProps) {
       logInteraction('location_delete_clicked', { locationId: id });
       try {
         await deleteLocation(id);
-        setLocations((current) => current.filter((l) => l.id !== id));
+        applyLocations(locationsRef.current.filter((l) => l.id !== id));
         // effectiveSelectedId falls back to the first remaining location if this was selected.
         setSelectedId((current) => (current === id ? null : current));
         logInteraction('location_deleted', { locationId: id });
@@ -202,7 +220,7 @@ export function StoreProvider({ children }: ProviderProps) {
         setDeletingId(null);
       }
     },
-    [load],
+    [applyLocations, load],
   );
 
   const value: StoreValue = {

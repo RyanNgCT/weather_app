@@ -14,7 +14,8 @@
   font-family: 'Nunito Sans Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
-:root[data-theme='soft-clay'] :is(button, input, select, [role='button']):focus-visible {
+:root[data-theme='soft-clay']
+  :is(button, input, select, [role='button'], .weather-docs-link):focus-visible {
   --tw-ring-color: #873f2c;
   outline: 3px solid #873f2c;
   outline-offset: 3px;
@@ -126,6 +127,10 @@
 
 :root[data-theme='soft-clay'] .weather-theme-selector option {
   background: #faf3e9;
+}
+
+:root[data-theme='soft-clay'] .weather-docs-link {
+  border-radius: 1rem;
 }
 
 :root[data-theme='soft-clay'] .weather-dashboard {

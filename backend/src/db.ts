@@ -1,10 +1,9 @@
-import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import { and, desc, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
-import { migrate } from 'drizzle-orm/sqlite-proxy/migrator';
-import { locations, type WeatherSnapshot } from './schema.js';
+import { createDatabaseAdapter, runMigrations } from './dbAdapter.js';
+import { resolveDatabaseConfig } from './dbConfig.js';
+import { defaultMigrationsFolder, verifySchema } from './schemaVerification.js';
+import { locations, visitors, type WeatherSnapshot } from './schema.js';
 
 export interface LocationRecord {
   id: number;
@@ -14,7 +13,15 @@ export interface LocationRecord {
   weather: WeatherSnapshot;
 }
 
+export interface VisitorRecord {
+  id: number;
+  tokenHash: string;
+  createdAt: string;
+  lastUsedAt: string;
+}
+
 type LocationRow = typeof locations.$inferSelect;
+type VisitorRow = typeof visitors.$inferSelect;
 
 const defaultWeather: WeatherSnapshot = {
   condition: 'Not refreshed',
@@ -37,34 +44,56 @@ const defaultWeather: WeatherSnapshot = {
   daily_forecast: [],
 };
 
-const databasePath = process.env.DATABASE_PATH ?? join(process.cwd(), 'backend', 'weather.db');
-mkdirSync(dirname(databasePath), { recursive: true });
+const adapter = createDatabaseAdapter(resolveDatabaseConfig());
+const db = drizzle(adapter.query, adapter.batch, { schema: { locations, visitors } });
+const migrationsFolder = defaultMigrationsFolder();
 
-const sqlite = new DatabaseSync(databasePath);
-sqlite.exec('PRAGMA journal_mode = WAL');
-const db = drizzle(sqliteCallback, { schema: { locations } });
-await migrate(
-  db,
-  async (migrationQueries) => {
-    for (const query of migrationQueries) {
-      const trimmed = query.trim();
-      if (trimmed) sqlite.exec(trimmed);
+if (process.env.NODE_ENV === 'production') {
+  // Production containers verify the expected schema instead of racing to
+  // apply migrations at startup. Operators run the explicit migration command
+  // (`node backend/dist/migrate.js --hosted` in containers/CI, or
+  // `npm run db:migrate:hosted` in a development checkout) before deploying.
+  try {
+    await verifySchema(adapter, migrationsFolder);
+  } catch (error) {
+    try {
+      await adapter.close();
+    } catch {
+      // Preserve the clear schema verification error for the operator.
     }
-  },
-  { migrationsFolder: join(process.cwd(), 'backend', 'drizzle') },
-);
+    throw error;
+  }
+} else {
+  // Local development and tests keep automatic migrations.
+  await runMigrations(adapter, migrationsFolder);
+}
 
-export async function listLocations(): Promise<LocationRecord[]> {
+export async function listLocations(visitorId: number): Promise<LocationRecord[]> {
   return (
-    await db.select().from(locations).orderBy(desc(locations.createdAt), desc(locations.id)).all()
+    await db
+      .select()
+      .from(locations)
+      .where(eq(locations.visitorId, visitorId))
+      .orderBy(desc(locations.createdAt), desc(locations.id))
+      .all()
   ).map(rowToRecord);
 }
 
-export async function createLocation(latitude: number, longitude: number): Promise<LocationRecord> {
+export async function createLocation(
+  visitorId: number,
+  latitude: number,
+  longitude: number,
+): Promise<LocationRecord> {
   const duplicate = await db
     .select({ id: locations.id })
     .from(locations)
-    .where(and(eq(locations.latitude, latitude), eq(locations.longitude, longitude)))
+    .where(
+      and(
+        eq(locations.visitorId, visitorId),
+        eq(locations.latitude, latitude),
+        eq(locations.longitude, longitude),
+      ),
+    )
     .get();
 
   if (duplicate) {
@@ -78,6 +107,7 @@ export async function createLocation(latitude: number, longitude: number): Promi
   const row = await db
     .insert(locations)
     .values({
+      visitorId,
       latitude,
       longitude,
       createdAt,
@@ -89,39 +119,107 @@ export async function createLocation(latitude: number, longitude: number): Promi
   return rowToRecord(row);
 }
 
-export async function getLocation(id: number): Promise<LocationRecord | null> {
-  const row = await db.select().from(locations).where(eq(locations.id, id)).get();
+export async function getLocation(
+  visitorId: number,
+  locationId: number,
+): Promise<LocationRecord | null> {
+  const row = await db
+    .select()
+    .from(locations)
+    .where(and(eq(locations.id, locationId), eq(locations.visitorId, visitorId)))
+    .get();
   return row ? rowToRecord(row) : null;
 }
 
 export async function updateWeather(
-  id: number,
+  visitorId: number,
+  locationId: number,
   weather: WeatherSnapshot,
 ): Promise<LocationRecord | null> {
   const columns = weatherToColumns(weather);
-  const row = await db.update(locations).set(columns).where(eq(locations.id, id)).returning().get();
+  const row = await db
+    .update(locations)
+    .set(columns)
+    .where(and(eq(locations.id, locationId), eq(locations.visitorId, visitorId)))
+    .returning()
+    .get();
 
   return row ? rowToRecord(row) : null;
 }
 
-/** Deletes a location by id. Returns false when no such location exists. */
-export async function deleteLocation(id: number): Promise<boolean> {
+/** Deletes a location owned by the visitor. Returns false when missing or not owned. */
+export async function deleteLocation(visitorId: number, locationId: number): Promise<boolean> {
   const row = await db
     .delete(locations)
-    .where(eq(locations.id, id))
+    .where(and(eq(locations.id, locationId), eq(locations.visitorId, visitorId)))
     .returning({ id: locations.id })
     .get();
 
   return row !== undefined;
 }
 
-export function closeDatabase(): void {
-  sqlite.close();
+export async function findVisitorByTokenHash(tokenHash: string): Promise<VisitorRecord | null> {
+  const row = await db.select().from(visitors).where(eq(visitors.tokenHash, tokenHash)).get();
+  return row ? visitorRowToRecord(row) : null;
+}
+
+export async function createVisitor(tokenHash: string, timestamp: string): Promise<VisitorRecord> {
+  const row = await db
+    .insert(visitors)
+    .values({ tokenHash, createdAt: timestamp, lastUsedAt: timestamp })
+    .returning()
+    .get();
+
+  return visitorRowToRecord(row);
+}
+
+/** Updates a visitor's last-used timestamp. Returns false when no such visitor exists. */
+export async function touchVisitorLastUsedAt(id: number, timestamp: string): Promise<boolean> {
+  const row = await db
+    .update(visitors)
+    .set({ lastUsedAt: timestamp })
+    .where(eq(visitors.id, id))
+    .returning({ id: visitors.id })
+    .get();
+
+  return row !== undefined;
+}
+
+/**
+ * Deletes visitors whose last_used_at is at or before `cutoff`, along with the
+ * locations they own. Legacy locations (visitor_id IS NULL) and active visitors
+ * are never touched. Both deletes run in one batch/transaction so a failure rolls
+ * both back. visitors.last_used_at is not indexed yet; add an index in a future
+ * migration if the hourly cleanup scan becomes a performance concern.
+ */
+export async function pruneExpiredVisitors(cutoff: string | Date): Promise<void> {
+  const cutoffTimestamp = typeof cutoff === 'string' ? cutoff : cutoff.toISOString();
+  await adapter.batch([
+    {
+      sql: 'DELETE FROM locations WHERE visitor_id IN (SELECT id FROM visitors WHERE last_used_at <= ?)',
+      params: [cutoffTimestamp],
+      method: 'run',
+    },
+    {
+      sql: 'DELETE FROM visitors WHERE last_used_at <= ?',
+      params: [cutoffTimestamp],
+      method: 'run',
+    },
+  ]);
+}
+
+export async function closeDatabase(): Promise<void> {
+  await adapter.close();
 }
 
 export async function resetStore(): Promise<void> {
   await db.delete(locations).run();
-  sqlite.prepare("DELETE FROM sqlite_sequence WHERE name = 'locations'").run();
+  await db.delete(visitors).run();
+  await adapter.query(
+    "DELETE FROM sqlite_sequence WHERE name IN ('locations', 'visitors')",
+    [],
+    'run',
+  );
 }
 
 function weatherToColumns(weather: WeatherSnapshot) {
@@ -144,6 +242,15 @@ function weatherToColumns(weather: WeatherSnapshot) {
     airQualityRegion: weather.air_quality_region,
     forecastPeriods: weather.forecast_periods,
     dailyForecast: weather.daily_forecast,
+  };
+}
+
+function visitorRowToRecord(row: VisitorRow): VisitorRecord {
+  return {
+    id: row.id,
+    tokenHash: row.tokenHash,
+    createdAt: row.createdAt,
+    lastUsedAt: row.lastUsedAt,
   };
 }
 
@@ -174,26 +281,4 @@ function rowToRecord(row: LocationRow): LocationRecord {
       daily_forecast: row.dailyForecast,
     },
   };
-}
-
-async function sqliteCallback(
-  sql: string,
-  params: unknown[],
-  method: 'run' | 'all' | 'values' | 'get',
-): Promise<{ rows: unknown[] }> {
-  const statement = sqlite.prepare(sql);
-  const bindings = params as never[];
-  if (method === 'run') {
-    statement.run(...bindings);
-    return { rows: [] };
-  }
-  if (method === 'get') {
-    const row = statement.get(...bindings) as Record<string, unknown> | undefined;
-    return { rows: row ? Object.values(row) : (undefined as unknown as unknown[]) };
-  }
-  const rows = statement.all(...bindings) as Record<string, unknown>[];
-  if (method === 'values') {
-    return { rows: rows.map((row) => Object.values(row)) };
-  }
-  return { rows: rows.map((row) => Object.values(row)) };
 }

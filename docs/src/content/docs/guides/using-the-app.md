@@ -3,6 +3,21 @@ title: Using the app
 description: Manage saved locations, read weather snapshots, and use the map and themes.
 ---
 
+## Saved locations and your browser session
+
+Saved locations belong to an anonymous session for this browser. The app sets an HttpOnly session
+cookie automatically on the first location request; there are no accounts to create or sign in to.
+The same list returns when you revisit in the same browser while the session is valid. The session
+expires after **90 days of inactivity** and is extended whenever you use location features.
+
+- A different browser or browser profile gets its own separate list.
+- Clearing cookies, using private browsing, or switching browsers starts a new anonymous list.
+- There is no cross-device sync or recovery for a lost session.
+- Duplicate-coordinate checks apply within your own list; another visitor can save the same place
+  independently.
+- Some legacy saved locations created before visitor ownership may be hidden from all browser
+  lists. They are not assigned automatically.
+
 ## Add a location
 
 1. Choose **Add Location** in the sidebar.
@@ -17,8 +32,8 @@ existing location and reports **Already saved: <area>** instead of creating a du
 feedback messages such as this one can be dismissed with their **X** button.
 
 Manual coordinates must be within latitude **1.1–1.5** and longitude **103.6–104.1**, inclusive.
-Saving exactly the same coordinate pair twice is rejected. Different coordinates may share a
-forecast-area name and are still separate locations.
+Saving exactly the same coordinate pair twice in your own list is rejected. Different coordinates
+may share a forecast-area name and are still separate locations.
 
 The backend saves the location before attempting its first weather refresh. A provider failure
 can therefore leave a successfully saved location displaying **Not refreshed** and placeholder
@@ -94,7 +109,7 @@ message reports the partial failure; the message can be dismissed with its **X**
 
 A cold refresh may be slower because the backend requests 11 feeds. Each HTTP 429 response is
 retried once after 10 seconds. If a provider request still fails, the previous snapshot remains.
-See [provider behavior](/architecture/backend/#caching-timeouts-and-retries).
+See [provider behavior](/docs/architecture/backend/#caching-timeouts-and-retries).
 
 ## Explore the map
 
@@ -114,6 +129,13 @@ coordinate and its saved snapshot.
 If you delete the selected location, the dashboard falls back to the first remaining location.
 Deleting the last one returns to the empty dashboard. You can add deleted coordinates again, but
 their previous snapshot is not restored.
+
+## Open the documentation
+
+Choose **Docs** in the app header, beside the **Theme** selector, to open the documentation at
+`/docs/`. The documentation is shared by all visitors, does not read or set your location session
+cookie, and includes a **Back to app** link to return to the dashboard. It works with keyboard
+focus and on mobile layouts across the available themes.
 
 ## Change the theme
 

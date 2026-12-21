@@ -21,7 +21,8 @@ flowchart TB
 
 The groups map to these components:
 
-- **Layout** also renders the header's `ThemeSelector`.
+- **Layout** also renders the header's **Docs** link targeting `/docs/`, beside the `ThemeSelector`.
+  The link uses the shared theme styling and keyboard focus treatment.
 - **Sidebar** contains `AddLocationForm`, `UseMyLocation`, the `RefreshAllLocations` bulk-refresh
   control, and the `SidebarCard` list. `AddLocationForm` includes a clear button for its area search;
   status messages in the sidebar forms use a shared dismiss button.
@@ -43,22 +44,25 @@ observations or ten days of forecast data.
 - The last action/load error.
 - `create`, `createArea`, `refresh`, `refreshAll`, and `remove` actions.
 
-On mount, the store fetches `/api/locations` and selects the first record when available. Selection
-falls back to the first remaining location if the chosen ID no longer exists. Selection is not
-persisted to local storage.
+On mount, the store fetches `/api/locations` and selects the first record when available. That first
+request resolves the anonymous visitor session cookie. `create` and `createArea` await the shared
+initial load before sending a create request so a fast add cannot race into a different session.
+Selection falls back to the first remaining location if the chosen ID no longer exists. Selection
+is not persisted to local storage.
 
 Create and refresh synchronize the list with a follow-up GET. Delete removes the returned-success
 record locally; on failure it attempts to resynchronize and rethrows so the card can show an error.
 `createArea` selects an existing exact coordinate match and can recover from a 409 caused by
-another tab saving the same area.
+another tab saving the same area in the same visitor session.
 
 `refreshAll` refreshes only outdated locations. It sends concurrent `POST /api/locations/:id/refresh`
 requests through `Promise.allSettled`, reloads the list once afterward, and reports how many
 refreshes succeeded or failed. While it runs, single-location refresh is disabled.
 
-`frontend/src/api.ts` keeps all application requests relative to `/api`. Its helper parses JSON,
-returns `null` for 204, and throws `ApiRequestError` with an HTTP status and the server's `detail`
-message for non-success responses.
+`frontend/src/api.ts` keeps all application requests relative to `/api`. Same-origin `fetch()` sends
+the HttpOnly session cookie automatically, so the frontend stores no visitor token. Its helper
+parses JSON, returns `null` for 204, and throws `ApiRequestError` with an HTTP status and the
+server's `detail` message for non-success responses.
 
 The store's `error` state is not currently rendered as a global dashboard alert. Creation and
 deletion have component-level error messages, geolocation has a live status message, and the

@@ -1,12 +1,16 @@
 # Database changes
 
-Read when changing persistence, schema, migrations, or local database state.
+Read when changing persistence, schema, migrations, sessions storage, or local database state.
 
-- `backend/src/db.ts` owns the SQLite connection and persistence helpers. `backend/src/schema.ts` defines Drizzle tables and `WeatherSnapshot`.
-- `drizzle.config.ts` points to the schema and database; `backend/drizzle/` stores SQL migrations and metadata.
+- `backend/src/db.ts` owns the selected database adapter and ownership-scoped persistence helpers. `backend/src/schema.ts` defines the `visitors` and `locations` Drizzle tables and `WeatherSnapshot`.
+- `backend/src/dbConfig.ts` selects local SQLite or Turso from environment variables: neither Turso variable means local SQLite (`DATABASE_PATH` or `backend/weather.db`); both set means Turso; only one set, `DATABASE_REQUIRE_REMOTE=true` without Turso, or hosted credentials under `NODE_ENV=test` all fail clearly. Never print URLs or tokens in errors.
+- `backend/src/dbAdapter.ts` implements the local `node:sqlite` adapter (WAL) and the Turso `@libsql/client/web` adapter behind the shared query/batch/close interface. `@libsql/client` is an installed dependency used by the runtime and migration runner; do not remove it thinking the Drizzle CLI is uninstalled.
+- `drizzle.config.ts` points to the schema and database; `backend/drizzle/` stores generated SQL migrations and metadata.
 - After a stored schema change, run `npm run db:generate` and include the generated migration and metadata with the source changes. Update the mappings/defaults described in [TypeScript guidance](typescript.md).
-- Backend database initialization applies migrations automatically through `node:sqlite`.
-  `npm run db:migrate` is the Drizzle CLI alternative for the configured database, but it currently
-  requires installing `better-sqlite3` or `@libsql/client` first; neither is a project dependency.
-- Validate migrations against an isolated database using `DATABASE_PATH`, rather than the existing user database. See [test setup](testing.md#backend-test-patterns) for import-order requirements.
-- `backend/weather.db` and its WAL/SHM files contain local user data. `npm run reset` removes the local database; use it only when a reset is requested or explicitly authorized.
+- `npm run db:migrate` applies migrations to the selected adapter (local SQLite by default, Turso when configured). `npm run db:migrate:hosted` requires Turso and never falls back to local SQLite. These commands load `.env` through `dotenv/config`. `npm run db:generate` also loads `.env` from the working directory through Drizzle Kit's bundled `dotenv/config` before reading config; already-set process environment variables take precedence.
+- Development and test startup auto-applies pending migrations. When `NODE_ENV=production`, startup runs read-only `verifySchema` from `backend/src/schemaVerification.ts` and fails clearly if bundled migrations are missing, pending, or drifted or expected tables/indexes are absent. The production server never auto-migrates; run `npm run db:migrate:hosted` (or compiled `node backend/dist/migrate.js --hosted`) before deploying schema-dependent code. Migrations are bundled in the image but never run during Docker builds.
+- Existing `locations.visitor_id IS NULL` rows are legacy data: preserved, hidden from ordinary visitor queries, and never assigned automatically. Only an explicit command assigns listed rows:
+  `npm run db:claim-legacy -- --visitor-id <id> --location-ids 1,2 [--dry-run] [--hosted]` (or use `WEATHER_VISITOR_TOKEN` without putting tokens in shell history; never print tokens or hashes). Claims are transactional and roll back on uniqueness conflicts. See `backend/src/claimLegacy.ts` and [deployment docs](../src/content/docs/deployment.md).
+- Keep ownership conditions (`id` plus `visitor_id`) in every location read/update/delete and the per-visitor unique index `(visitor_id, latitude, longitude)`.
+- Validate migrations against an isolated database using `DATABASE_PATH`, rather than the existing user database. See [test setup](testing.md#backend-test-patterns) for import-order requirements. Fake Turso clients in tests instead of using real credentials.
+- `backend/weather.db` and its WAL/SHM files contain local user data. `npm run reset` removes the local database; use it only when a reset is requested or explicitly authorized. Never delete local databases as a build, migration, or deployment troubleshooting step.

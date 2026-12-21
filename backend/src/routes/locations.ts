@@ -1,4 +1,4 @@
-import type { Router } from 'express';
+import type { RequestHandler, Router } from 'express';
 import { Router as createRouter } from 'express';
 import {
   createLocation,
@@ -7,6 +7,8 @@ import {
   listLocations,
   updateWeather,
 } from '../db.js';
+import { CROSS_ORIGIN_REJECTION_DETAIL, isSameOriginRequest } from '../sameOrigin.js';
+import { createSessionMiddleware, getVisitorId } from '../visitors.js';
 import {
   SingaporeWeatherClient,
   WeatherProviderError,
@@ -41,9 +43,21 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
     }
   });
 
-  router.get('/locations', async (_request, response, next) => {
+  const sessionMiddleware = createSessionMiddleware();
+  const locationSessionMiddleware: RequestHandler = (request, response, next) => {
+    response.setHeader('Cache-Control', 'private, no-store');
+    if (!isSameOriginRequest(request)) {
+      response.status(403).json({ detail: CROSS_ORIGIN_REJECTION_DETAIL });
+      return;
+    }
+    void sessionMiddleware(request, response, next);
+  };
+  router.use('/locations', locationSessionMiddleware);
+
+  router.get('/locations', async (request, response, next) => {
     try {
-      response.json({ locations: await listLocations() });
+      const visitorId = getVisitorId(request);
+      response.json({ locations: await listLocations(visitorId) });
     } catch (error) {
       next(error);
     }
@@ -51,6 +65,7 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
 
   router.post('/locations', async (request, response, next) => {
     try {
+      const visitorId = getVisitorId(request);
       const latitude = Number(request.body?.latitude);
       const longitude = Number(request.body?.longitude);
 
@@ -65,14 +80,14 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
         return;
       }
 
-      const location = await createLocation(latitude, longitude);
+      const location = await createLocation(visitorId, latitude, longitude);
 
       try {
         const snapshot = await weatherClient.getCurrentWeather(
           location.latitude,
           location.longitude,
         );
-        const updated = await updateWeather(location.id, snapshot);
+        const updated = await updateWeather(visitorId, location.id, snapshot);
         response.status(201).json(updated ?? location);
       } catch (error) {
         if (!(error instanceof WeatherProviderError)) throw error;
@@ -94,7 +109,8 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
 
   router.get('/locations/:locationId', async (request, response, next) => {
     try {
-      const location = await getLocation(Number(request.params.locationId));
+      const visitorId = getVisitorId(request);
+      const location = await getLocation(visitorId, Number(request.params.locationId));
       if (!location) {
         response.status(404).json({ detail: 'Location not found' });
         return;
@@ -107,11 +123,12 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
 
   router.delete('/locations/:locationId', async (request, response, next) => {
     try {
+      const visitorId = getVisitorId(request);
       // Number() also accepts '1e0', '0x1', '+1' and ' 1 ', which would alias a real row.
       // Require plain digits so only the canonical id can delete a location.
       const idParam = request.params.locationId;
       const locationId = Number(idParam);
-      const deleted = /^\d+$/.test(idParam) && (await deleteLocation(locationId));
+      const deleted = /^\d+$/.test(idParam) && (await deleteLocation(visitorId, locationId));
       if (!deleted) {
         response.status(404).json({ detail: 'Location not found' });
         return;
@@ -125,15 +142,20 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
 
   router.post('/locations/:locationId/refresh', async (request, response, next) => {
     try {
+      const visitorId = getVisitorId(request);
       const locationId = Number(request.params.locationId);
-      const location = await getLocation(locationId);
+      const location = await getLocation(visitorId, locationId);
       if (!location) {
         response.status(404).json({ detail: 'Location not found' });
         return;
       }
 
       const snapshot = await weatherClient.getCurrentWeather(location.latitude, location.longitude);
-      const updated = await updateWeather(locationId, snapshot);
+      const updated = await updateWeather(visitorId, locationId, snapshot);
+      if (!updated) {
+        response.status(404).json({ detail: 'Location not found' });
+        return;
+      }
       response.json(updated);
     } catch (error) {
       if (error instanceof WeatherProviderError) {

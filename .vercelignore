@@ -1,0 +1,53 @@
+# Vercel source upload exclusions.
+# Keep source files, package manifests, Dockerfile, vercel.json, backend/drizzle
+# migrations, and docs source needed for the builds.
+
+# Secrets and local environment files
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Local databases and runtime data
+backend/*.db*
+backend/data
+
+# Logs
+backend/logs
+*.log
+**/*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Dependencies and existing build outputs (rebuilt during deployment)
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+
+# Astro / Starlight build cache and output, Vite caches
+docs/.astro
+docs/dist
+.vite
+**/.vite
+
+# OS, editor, and local tooling artifacts
+**/.DS_Store
+**/*.swp
+**/*.swo
+.mise.toml
+.mise.local.toml
+.git
+.github
+plans
+.agents
+.claude
+.opencode
+.vscode
+.idea
+opencode.json
+.husky

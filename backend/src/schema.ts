@@ -29,10 +29,24 @@ export interface WeatherSnapshot {
   }>;
 }
 
+export const visitors = sqliteTable(
+  'visitors',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    tokenHash: text('token_hash').notNull(),
+    createdAt: text('created_at').notNull(),
+    lastUsedAt: text('last_used_at').notNull(),
+  },
+  (table) => [uniqueIndex('visitors_token_hash_unique').on(table.tokenHash)],
+);
+
+export type Visitor = typeof visitors.$inferSelect;
+
 export const locations = sqliteTable(
   'locations',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
+    visitorId: integer('visitor_id').references(() => visitors.id),
     latitude: real('latitude').notNull(),
     longitude: real('longitude').notNull(),
     createdAt: text('created_at').notNull(),
@@ -60,6 +74,10 @@ export const locations = sqliteTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex('locations_latitude_longitude_unique').on(table.latitude, table.longitude),
+    uniqueIndex('locations_visitor_id_latitude_longitude_unique').on(
+      table.visitorId,
+      table.latitude,
+      table.longitude,
+    ),
   ],
 );

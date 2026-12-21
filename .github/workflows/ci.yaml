@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-  workflow_dispatch:    # trigger manually from github when active on default branch
+  workflow_dispatch: # trigger manually from github when active on default branch
 
 jobs:
   build:
@@ -34,3 +34,6 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+      - name: Build documentation
+        run: npm run docs:build

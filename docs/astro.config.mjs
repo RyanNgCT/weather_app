@@ -49,6 +49,7 @@ export default defineConfig({
           ],
         },
         { label: 'Development', slug: 'development' },
+        { label: 'Deployment', slug: 'deployment' },
       ],
     }),
   ],

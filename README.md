@@ -2,29 +2,35 @@
 
 A minimal TypeScript weather app starter project for agentic coding.
 
-The app tracks Singapore locations and stores the latest weather snapshot for each one. It uses a Node/Express backend, a React/Vite frontend, and Portless for a stable local `.localhost` URL.
+The app tracks Singapore locations and stores the latest weather snapshot for each one. It uses a Node/Express backend, a React/Vite frontend, Astro/Starlight documentation, and Portless for a stable local `.localhost` URL. Hosted deployments run one Vercel Container serving the app, API, and docs against Turso, with anonymous per-browser saved-location lists.
 
 ## Tech Stack
 
-| Layer        | Tools                                                                 |
-| ------------ | --------------------------------------------------------------------- |
-| Backend      | Node.js, TypeScript, Express                                          |
-| Frontend     | React 18, Vite, Tailwind CSS                                          |
-| Dev URL      | Portless named `.localhost` URLs                                      |
-| External API | Singapore data.gov.sg (`api-open.data.gov.sg`)                        |
-| Storage      | SQLite database at `backend/weather.db`, accessed through Drizzle ORM |
+| Layer        | Tools                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| Backend      | Node.js, TypeScript, Express                                                               |
+| Frontend     | React 18, Vite, Tailwind CSS, Leaflet / React Leaflet                                      |
+| Docs         | Astro 7 / Starlight with `astro-mermaid`, served at `/docs/`                               |
+| Dev URL      | Portless named `.localhost` URLs                                                           |
+| External API | Singapore data.gov.sg (`api-open.data.gov.sg`)                                             |
+| Persistence  | Turso (`@libsql/client`) when hosted, or local SQLite (`node:sqlite`), through Drizzle ORM |
+| Sessions     | Anonymous per-browser HttpOnly cookie; only token hashes stored in the database            |
+| Hosting      | One Vercel Container (`vercel.json`: `framework: container`, region `sin1`)                |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A["Browser<br/>http://weather-starter.localhost:1355"] --> B["Portless proxy"]
-    B --> C["Express + Vite middleware<br/>random local PORT"]
-    C --> D["SQLite database<br/>backend/weather.db"]
-    C -->|External API| E["data.gov.sg API<br/>api-open.data.gov.sg"]
+    A["Browser<br/>dashboard at / and docs at /docs/"] -->|"Same-origin /api/* + session cookie"| B["Express app in one container"]
+    B --> C["React dashboard<br/>(frontend/dist)"]
+    B --> D["Astro docs<br/>(docs/dist) at /docs/"]
+    B --> E[("Turso (hosted)<br/>or local SQLite (dev)")]
+    B -->|External API| F["data.gov.sg API<br/>api-open.data.gov.sg"]
 ```
 
-The backend and frontend run as one Node process in development. Express serves `/api/*`, and Vite middleware serves the React app. The frontend uses relative `/api` requests, so there is no frontend/backend port configuration.
+The backend, frontend, and docs are served as one Node process. Express serves `/api/*`, `/health`, the built React app at `/`, and the built docs at `/docs/` (with `/docs` redirecting to `/docs/`). The frontend uses relative `/api` requests, so there is no frontend/backend port configuration or CORS setup.
+
+Location APIs issue an anonymous visitor session cookie automatically. Each visitor sees only its own saved locations, and sessions live in the database so lists survive cold starts and redeployments. There are no accounts, cross-device sync, or recovery; clearing cookies starts a new anonymous list. See [Deployment and operations](docs/src/content/docs/deployment.md) for the architecture, migration, rollback, and limitations details.
 
 ## Quick Start
 
@@ -46,87 +52,118 @@ This project runs Portless on an unprivileged local proxy port by default, so no
 http://weather-starter.localhost:1355
 ```
 
+Local development uses SQLite at `backend/weather.db` by default and applies pending migrations automatically. To run the separate documentation dev server while authoring docs:
+
+```bash
+npm run docs      # normally http://localhost:4321/docs/
+```
+
 ## Useful Commands
 
 ```bash
-npm run dev      # Start Express + Vite through Portless
-npm run build    # Build the frontend and compile backend TypeScript
-npm run format   # Format frontend, backend, and project files with Prettier
-npm run lint     # Lint React, TypeScript, and project scripts with ESLint
-npm run start    # Run the compiled production server
-npm test         # Run backend API tests
-npm run test:watch # Run backend API tests in watch mode
-npm run doctor   # Verify /health and /api/locations
-npm run reset    # Remove the local SQLite database
-npm run db:generate # Generate Drizzle migrations after schema changes
-npm run db:migrate  # Apply Drizzle migrations via CLI (requires better-sqlite3 or @libsql/client)
+npm run dev              # Start Express + Vite through Portless
+npm run build            # Build frontend and compile backend TypeScript
+npm run docs:build       # Build Astro/Starlight docs into docs/dist
+npm run docs             # Start the Astro docs dev server under /docs
+npm run docs:preview     # Preview the built docs
+npm run format           # Format frontend, backend, and project files with Prettier
+npm run lint             # Lint React, TypeScript, and project scripts with ESLint
+npm run start            # Run the compiled production server (app, API, /docs/)
+npm test                 # Run backend API tests
+npm run test:watch       # Run backend API tests in watch mode
+npm run doctor           # Verify /health and /api/locations
+npm run reset            # Destructive: remove the local SQLite database
+npm run db:generate      # Generate Drizzle migrations after schema changes
+npm run db:migrate       # Apply migrations to the selected database (local SQLite by default, Turso if configured)
+npm run db:migrate:hosted # Apply migrations to Turso only; never silently falls back
+npm run db:claim-legacy  # Explicitly claim listed legacy visitor_id IS NULL rows for an existing visitor
 ```
 
 Prettier handles formatting; ESLint handles linting. Both use shared root configuration.
-Run `npm run build` separately for TypeScript type checking.
+Run `npm run build` separately for TypeScript type checking; `npm run docs:build` is separate too. CI runs lint, tests, the app build, and the docs build.
 
 ## API
 
-| Method   | Endpoint                     | Description                                          |
-| -------- | ---------------------------- | ---------------------------------------------------- |
-| `GET`    | `/health`                    | Health check                                         |
-| `GET`    | `/api/locations`             | List all locations                                   |
-| `POST`   | `/api/locations`             | Create a location                                    |
-| `GET`    | `/api/locations/:id`         | Get a single location                                |
-| `POST`   | `/api/locations/:id/refresh` | Refresh weather for a location                       |
-| `DELETE` | `/api/locations/:id`         | Delete a location (204, or 404 if it does not exist) |
-| `GET`    | `/api/forecast-areas`        | List usable forecast areas from the two-hour feed    |
-| `POST`   | `/api/logs`                  | Record a frontend interaction event (204)            |
+| Method   | Endpoint                     | Description                                                                   |
+| -------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| `GET`    | `/health`                    | Health check (no session cookie)                                              |
+| `GET`    | `/api/locations`             | List the current visitor's locations                                          |
+| `POST`   | `/api/locations`             | Create a location for the current visitor                                     |
+| `GET`    | `/api/locations/:id`         | Get one of the visitor's locations (404 if missing or owned by another)       |
+| `POST`   | `/api/locations/:id/refresh` | Refresh weather for one of the visitor's locations                            |
+| `DELETE` | `/api/locations/:id`         | Delete one of the visitor's locations (204, or 404 if missing/not owned)      |
+| `GET`    | `/api/forecast-areas`        | List usable forecast areas from the two-hour feed (shared, no session cookie) |
+| `POST`   | `/api/logs`                  | Record a frontend interaction event (204, no session cookie)                  |
+| `GET`    | `/docs/`                     | Built Astro documentation (`/docs` redirects to `/docs/`)                     |
 
-Create a location:
+Location endpoints (`/api/locations` and `/api/locations/*`) automatically create and refresh an anonymous HttpOnly visitor session cookie. Visitor-specific responses send `Cache-Control: private, no-store`; cross-origin browser mutations return `403` with `{ "detail": "Cross-origin request rejected" }`. Duplicate coordinates return `409` only within the same visitor's list. See the [HTTP API reference](docs/src/content/docs/reference/api.md) for session cookie attributes, the 90-day sliding expiry, and error shapes.
+
+Create, refresh, and delete examples with a cookie jar so requests share one anonymous visitor session (keep `cookies.txt` private; each jar is a separate visitor):
 
 ```bash
-curl -s -X POST http://weather-starter.localhost:1355/api/locations \
+base=http://weather-starter.localhost:1355
+curl -s -c cookies.txt -b cookies.txt -X POST "$base/api/locations" \
   -H "Content-Type: application/json" \
   -d '{"latitude": 1.35, "longitude": 103.85}'
-```
 
-Refresh weather:
+curl -s -c cookies.txt -b cookies.txt -X POST "$base/api/locations/1/refresh"
 
-```bash
-curl -s -X POST http://weather-starter.localhost:1355/api/locations/1/refresh
-```
-
-Delete a location:
-
-```bash
-curl -s -i -X DELETE http://weather-starter.localhost:1355/api/locations/1
+curl -s -i -c cookies.txt -b cookies.txt -X DELETE "$base/api/locations/1"
 ```
 
 ## Data Flow
 
-The app stores the latest weather snapshot for each location in SQLite.
+The app stores the latest weather snapshot for each location in Turso (hosted) or local SQLite (development). Each row is owned by the anonymous visitor that created it; legacy rows with `visitor_id IS NULL` are preserved but hidden from visitors.
 
-- **Add:** Save the coordinates and attempt an initial refresh. If the provider fails, the location remains saved as "Not refreshed."
-- **View:** Read saved snapshots without fetching new weather.
-- **Refresh:** Combine data.gov.sg forecasts and readings, then replace the saved snapshot. Failed refreshes preserve existing data.
+- **Add:** Save the coordinates for the current visitor and attempt an initial refresh. If the provider fails, the location remains saved as "Not refreshed."
+- **View:** Read the visitor's saved snapshots without fetching new weather. Another visitor's location IDs behave as missing (404).
+- **Refresh:** Combine data.gov.sg forecasts and readings, then replace the saved snapshot. Failed refreshes preserve existing data. Ownership is checked before provider calls.
+- **Duplicates:** Exact coordinates are unique per visitor, so two visitors can save Bishan independently while a duplicate within one list returns 409.
 
-Feed responses are cached for 60 seconds and reused across locations. Rate limits can delay refreshes.
+Feed responses are cached in process memory for 60 seconds and reused across locations on that instance. Rate limits can delay refreshes. Saved snapshots survive restarts because they are in the database; the feed cache does not.
 
 See [backend documentation](docs/src/content/docs/architecture/backend.md) for feed details, matching rules, and retries.
+
+## Configuration, Deployment, and Operations
+
+- **Environment:** `.env.example` lists local options (`WEATHER_API_KEY`, Portless settings, and optional `DATABASE_PATH`); copy it to `.env` and never commit `.env` or real credentials. Add hosting variables when needed: `NODE_ENV=production`, `PORT=3000`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `DATABASE_REQUIRE_REMOTE=true`, `LOG_FILE_PATH=/tmp/weather-app.log`, optional `WEATHER_API_KEY`, and local `DATABASE_PATH`. Database selection rules: neither Turso variable -> local SQLite; both -> Turso; only one set fails; `DATABASE_REQUIRE_REMOTE=true` without Turso fails; `NODE_ENV=test` with hosted credentials fails. Never give preview deployments production Turso credentials.
+- **Migrations:** `npm run db:generate` creates migrations; `npm run db:migrate` applies them to the selected adapter (local SQLite by default, Turso when configured); `npm run db:migrate:hosted` requires Turso and never falls back. Production container startup verifies the expected schema and does **not** auto-migrate; local dev/test startup does. Migrations are bundled in the image but never run during Docker builds. Run the hosted migration once before deploying schema-dependent code (`npm run db:migrate:hosted` from CI/checkout with env, or `node backend/dist/migrate.js --hosted` inside the image/build output).
+- **Legacy rows:** existing local rows are not auto-imported; starting production empty is simplest. To assign specific preserved `visitor_id IS NULL` rows, use `npm run db:claim-legacy -- --visitor-id <id> --location-ids 1,2 [--dry-run] [--hosted]`, or provide the visitor token through `WEATHER_VISITOR_TOKEN` instead of putting secrets in shell history. Claims are transactional, only touch explicitly listed legacy rows for an existing visitor, and roll back on conflicts.
+- **Deployment:** owner authorization is required. Create a Vercel project connected to `RyanNgCT/weather_app` with the repository root as Root Directory and the Container framework preset (`vercel.json`: `framework: container`, region `sin1`). Use a production Turso database and a separate preview Turso database if previews are enabled. Set production environment variables in Vercel project settings, run the hosted migration once before deploy, and validate a protected preview first (two browser profiles isolation, duplicate Bishan per visitor, persistence across redeploy/cold start, cookie clearing, docs/nested/search/assets, Docs nav, geolocation/delete/refresh/snapshot regression, keyboard/mobile/themes). Vercel Git auto-deploy does not wait for independent CI; if CI owns production deploy with migrations, disable competing automatic Vercel Git production deployments. The Astro `site` URL remains unset in `docs/astro.config.mjs` until a production URL is chosen.
+- **Rollback:** use Vercel instant rollback for app code and keep the old deployment until validated. Migrations are forward-only/additive: back up/dump Turso before applying migrations, roll back app code if the schema remains backward-compatible, or restore the backup into a new database and repoint `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN`. Do not delete or reset existing `backend/weather.db*` files.
+- **Limitations:** one shared deployment with per-visitor isolated data; no accounts, cross-device sync, or recovery; cold starts are possible when containers scale down; feed caching and rate-limit coordination are per instance; add abuse/rate controls before wide public promotion.
+
+Full procedures, the protected-preview checklist, and the runtime log/shutdown details are in the [Deployment and operations guide](docs/src/content/docs/deployment.md) (published at `/docs/deployment/`).
 
 ## Project Structure
 
 ```text
 weather-starter/
 ├── backend/
-│   ├── drizzle/                       # Generated Drizzle SQL migrations
+│   ├── drizzle/                       # Generated Drizzle SQL migrations and metadata
 │   ├── package.json
 │   ├── tsconfig.json
 │   └── src/
-│       ├── server.ts                  # Express app + Vite middleware
-│       ├── db.ts                      # SQLite connection and data access helpers
-│       ├── logger.ts                  # Structured app logger
+│       ├── server.ts                  # Express app, API/docs/health routing, Vite/prod serving
+│       ├── db.ts                      # Selected adapter, ownership-scoped persistence helpers
+│       ├── dbConfig.ts                # Local SQLite / Turso configuration validation
+│       ├── dbAdapter.ts               # Local SQLite and Turso adapters, migration runner
+│       ├── schemaVerification.ts      # Read-only production schema verification
+│       ├── migrate.ts                 # Explicit migration CLI (including --hosted)
+│       ├── claimLegacy.ts             # Explicit legacy-row ownership claim CLI
+│       ├── visitors.ts                # Anonymous sessions, cookies, expiry, pruning
+│       ├── sameOrigin.ts              # Same-origin mutation checks
+│       ├── logger.ts                  # Redacted Pino logger (stdout/file)
+│       ├── shutdown.ts                # Graceful SIGTERM/SIGINT shutdown
 │       ├── schema.ts                  # Drizzle table definitions
 │       ├── weather.ts                 # Singapore weather API client
 │       └── routes/
-│           ├── locations.ts           # Location endpoints
+│           ├── locations.ts           # Visitor-scoped location endpoints
 │           └── locations.test.ts      # Location API tests
+├── docs/
+│   ├── astro.config.mjs               # Starlight config, /docs base, sidebar
+│   ├── agents/                        # Contributor guidance (not published)
+│   └── src/content/docs/              # Published documentation pages
 ├── frontend/
 │   ├── index.html
 │   ├── package.json
@@ -138,13 +175,17 @@ weather-starter/
 │       ├── App.tsx
 │       ├── api.ts
 │       ├── state/
-│       ├── components/
+│       ├── components/                # Includes header Docs link beside ThemeSelector
 │       └── index.css
 ├── scripts/
 │   ├── dev.mjs
 │   ├── start.mjs
 │   ├── doctor.mjs
 │   └── reset.mjs
+├── .github/workflows/ci.yaml          # Lint, tests, app build, docs build matrix
+├── .env.example                       # Local environment example (API key, Portless, DATABASE_PATH)
+├── Dockerfile                         # Multi-stage Node 24 app + docs + migrations image
+├── vercel.json                        # Container framework, region sin1
 ├── package.json
 └── package-lock.json
 ```

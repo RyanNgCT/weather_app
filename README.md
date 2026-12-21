@@ -100,16 +100,15 @@ curl -s -i -X DELETE http://weather-starter.localhost:1355/api/locations/1
 
 ## Data Flow
 
-The app does not call the external weather API on every page load. It uses a snapshot pattern:
+The app stores the latest weather snapshot for each location in SQLite.
 
-1. Creating a location saves coordinates locally with a placeholder weather status.
-2. The backend immediately attempts to refresh that new location from data.gov.sg. On success it writes the latest snapshot and returns the updated location; if the provider fails with `WeatherProviderError`, the location is still returned with `201` and the placeholder snapshot.
-3. Listing locations reads from `backend/weather.db` through Drizzle ORM.
-4. Manual refresh calls data.gov.sg again, writes the latest snapshot back to the local store, and returns the updated location.
+- **Add:** Save the coordinates and attempt an initial refresh. If the provider fails, the location remains saved as "Not refreshed."
+- **View:** Read saved snapshots without fetching new weather.
+- **Refresh:** Combine data.gov.sg forecasts and readings, then replace the saved snapshot. Failed refreshes preserve existing data.
 
-A refresh combines eleven data.gov.sg calls: `two-hr-forecast` (condition and area), the five station feeds `air-temperature`, `relative-humidity`, `rainfall`, `wind-speed` and `wind-direction` (value from the station nearest the location that reported one), `uv` (latest nationwide index), and `psi` and `pm25` (24-hour PSI and 1-hour PM2.5 for the nearest of the five regions: north, south, east, west, central), `twenty-four-hr-forecast` (today's low/high and the regional hourly strip, using the nearest region's text for each period) and the 4-day forecast (date, outlook text and low/high per day). During an explicit refresh, if any call fails the whole refresh fails with `502` and the last good snapshot is kept, so a snapshot never ends up with some metrics silently reset.
+Feed responses are cached for 60 seconds and reused across locations. Rate limits can delay refreshes.
 
-The feeds are national, so each response is cached in memory for 60 seconds and reused across locations. Without an API key, data.gov.sg answers HTTP 429 to part of an 11-request burst, so a 429 is retried once after 10 seconds. A first refresh can therefore take about 10 seconds when the cache is cold; setting `WEATHER_API_KEY` avoids this.
+See [backend documentation](docs/src/content/docs/architecture/backend.md) for feed details, matching rules, and retries.
 
 ## Project Structure
 

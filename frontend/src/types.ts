@@ -56,6 +56,7 @@ export interface StoreValue {
   isAdding: boolean;
   isLoading: boolean;
   refreshingId: number | null;
+  isRefreshingAll: boolean;
   deletingId: number | null;
   error: unknown;
   select: (id: number | null) => void;
@@ -63,6 +64,7 @@ export interface StoreValue {
   create: (payload: CreateLocationPayload) => Promise<Location>;
   createArea: (area: ForecastArea) => Promise<{ location: Location; alreadySaved: boolean }>;
   refresh: (id: number) => Promise<void>;
+  refreshAll: () => Promise<{ refreshed: number; failed: number }>;
   remove: (id: number) => Promise<void>;
 }
 

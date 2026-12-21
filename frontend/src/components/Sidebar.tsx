@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { SearchIcon } from './icons';
 import { SidebarCard } from './SidebarCard';
 import { AddLocationForm } from './AddLocationForm';
+import { RefreshAllLocations } from './RefreshAllLocations';
 import { UseMyLocation } from './UseMyLocation';
 
 export function Sidebar() {
@@ -36,6 +37,8 @@ export function Sidebar() {
         <AddLocationForm />
         <UseMyLocation />
       </div>
+
+      <RefreshAllLocations />
 
       <div className="weather-location-list flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
         {isLoading && locations.length === 0 ? (

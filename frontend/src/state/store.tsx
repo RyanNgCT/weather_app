@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   listLocations,
   createLocation,
@@ -7,6 +7,7 @@ import {
   logInteraction,
   ApiRequestError,
 } from '../api';
+import { isLocationOutdated } from '../freshness';
 import type {
   CreateLocationPayload,
   ForecastArea,
@@ -23,8 +24,10 @@ export function StoreProvider({ children }: ProviderProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshingId, setRefreshingId] = useState<number | null>(null);
+  const [isRefreshingAll, setIsRefreshingAll] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const refreshingAllRef = useRef(false);
 
   const load = useCallback(async (): Promise<Location[]> => {
     try {
@@ -115,6 +118,7 @@ export function StoreProvider({ children }: ProviderProps) {
 
   const refresh = useCallback(
     async (id: number) => {
+      if (refreshingAllRef.current) return;
       setRefreshingId(id);
       setError(null);
       logInteraction('location_refresh_clicked', { locationId: id });
@@ -134,6 +138,45 @@ export function StoreProvider({ children }: ProviderProps) {
     },
     [load],
   );
+
+  const refreshAll = useCallback(async () => {
+    if (refreshingAllRef.current) return { refreshed: 0, failed: 0 };
+    const now = Date.now();
+    const ids = locations
+      .filter((location) => isLocationOutdated(location, now))
+      .map((location) => location.id);
+    if (ids.length === 0) return { refreshed: 0, failed: 0 };
+
+    refreshingAllRef.current = true;
+    setIsRefreshingAll(true);
+    setError(null);
+    logInteraction('location_refresh_all_clicked', { locationIds: ids });
+    try {
+      const results = await Promise.allSettled(ids.map((id) => refreshLocation(id)));
+      const failedResults = results.filter(
+        (result): result is PromiseRejectedResult => result.status === 'rejected',
+      );
+      const failed = failedResults.length;
+      const refreshed = ids.length - failed;
+      await load();
+      if (failed > 0) {
+        const firstError = failedResults[0].reason;
+        setError(firstError);
+        logInteraction('location_refresh_all_failed', {
+          locationIds: ids,
+          refreshed,
+          failed,
+          error: firstError instanceof Error ? firstError.message : 'Unknown error',
+        });
+      } else {
+        logInteraction('location_refreshed_all', { locationIds: ids, refreshed });
+      }
+      return { refreshed, failed };
+    } finally {
+      refreshingAllRef.current = false;
+      setIsRefreshingAll(false);
+    }
+  }, [load, locations]);
 
   const remove = useCallback(
     async (id: number) => {
@@ -168,6 +211,7 @@ export function StoreProvider({ children }: ProviderProps) {
     isAdding,
     isLoading,
     refreshingId,
+    isRefreshingAll,
     deletingId,
     error,
     select: setSelectedId,
@@ -178,6 +222,7 @@ export function StoreProvider({ children }: ProviderProps) {
     create,
     createArea,
     refresh,
+    refreshAll,
     remove,
   };
 

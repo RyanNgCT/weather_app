@@ -8,7 +8,7 @@ import { MapCard } from './MapCard';
 import { formatTemperature, formatTime } from './format';
 
 export function Hero() {
-  const { locations, refresh, refreshingId } = useStore();
+  const { locations, refresh, refreshingId, isRefreshingAll } = useStore();
   const selected = useSelectedLocation();
 
   if (!selected) {
@@ -72,7 +72,7 @@ export function Hero() {
           <button
             type="button"
             onClick={() => void refresh(selected.id)}
-            disabled={isRefreshing}
+            disabled={isRefreshing || isRefreshingAll}
             className="weather-refresh flex items-center gap-1.5 rounded-full border border-line/15 bg-white/[0.08] px-3 py-1.5 text-xs font-medium text-ink/85 backdrop-blur-xl hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshIcon className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />

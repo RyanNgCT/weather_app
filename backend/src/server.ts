@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import pinoHttpModule from 'pino-http';
+import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createLocationsRouter, type WeatherClient } from './routes/locations.js';
@@ -9,17 +10,39 @@ import { logger } from './logger.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pinoHttp = pinoHttpModule.default ?? pinoHttpModule;
 const FRONTEND_EVENT_PATTERN = /^[a-z][a-z0-9_.:-]{1,63}$/;
+const DEFAULT_FRONTEND_DIST_PATH = resolve(__dirname, '..', '..', 'frontend', 'dist');
+const DEFAULT_DOCS_DIST_PATH = resolve(__dirname, '..', '..', 'docs', 'dist');
+const DOCS_NOT_FOUND_FALLBACK = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Page not found | Weather Starter docs</title>
+</head>
+<body>
+<main>
+<h1>Page not found</h1>
+<p>The documentation page you requested could not be found.</p>
+<p><a href="/docs/">Go to the documentation home</a> or <a href="/">return to the app</a>.</p>
+</main>
+</body>
+</html>
+`;
 
 interface AppOptions {
   serveFrontend?: boolean;
   enableRequestLogging?: boolean;
   weatherClient?: WeatherClient;
+  frontendDistPath?: string;
+  docsDistPath?: string;
 }
 
 export async function createApp(options: AppOptions = {}) {
   const app = express();
   const serveFrontend = options.serveFrontend ?? process.env.NODE_ENV !== 'test';
   const enableRequestLogging = options.enableRequestLogging ?? process.env.NODE_ENV !== 'test';
+  const frontendDistPath = resolve(options.frontendDistPath ?? DEFAULT_FRONTEND_DIST_PATH);
+  const docsDistPath = resolve(options.docsDistPath ?? DEFAULT_DOCS_DIST_PATH);
 
   if (enableRequestLogging) {
     app.use(pinoHttp({ logger }));
@@ -52,12 +75,31 @@ export async function createApp(options: AppOptions = {}) {
 
   app.use('/api', createLocationsRouter({ weatherClient: options.weatherClient }));
 
+  app.get(/^\/docs$/, (request, response) => {
+    const queryIndex = request.originalUrl.indexOf('?');
+    const query = queryIndex === -1 ? '' : request.originalUrl.slice(queryIndex);
+    response.redirect(301, `/docs/${query}`);
+  });
+
+  app.use('/docs', express.static(docsDistPath));
+
+  let docsNotFoundPagePromise: Promise<string> | undefined;
+
+  app.use('/docs', async (_request, response) => {
+    docsNotFoundPagePromise ??= readFile(resolve(docsDistPath, '404.html'), 'utf8').catch(
+      () => DOCS_NOT_FOUND_FALLBACK,
+    );
+    response
+      .status(404)
+      .type('html')
+      .send(await docsNotFoundPagePromise);
+  });
+
   if (serveFrontend) {
     if (process.env.NODE_ENV === 'production') {
-      const staticPath = resolve(__dirname, '..', '..', 'frontend', 'dist');
-      app.use(express.static(staticPath));
+      app.use(express.static(frontendDistPath));
       app.get('*', (_request, response) => {
-        response.sendFile(resolve(staticPath, 'index.html'));
+        response.sendFile(resolve(frontendDistPath, 'index.html'));
       });
     } else {
       const { createServer } = await import('vite');

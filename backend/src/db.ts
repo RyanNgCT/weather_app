@@ -1,9 +1,8 @@
-import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { and, desc, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
-import { migrate } from 'drizzle-orm/sqlite-proxy/migrator';
+import { createDatabaseAdapter, runMigrations } from './dbAdapter.js';
+import { resolveDatabaseConfig } from './dbConfig.js';
 import { locations, type WeatherSnapshot } from './schema.js';
 
 export interface LocationRecord {
@@ -37,22 +36,9 @@ const defaultWeather: WeatherSnapshot = {
   daily_forecast: [],
 };
 
-const databasePath = process.env.DATABASE_PATH ?? join(process.cwd(), 'backend', 'weather.db');
-mkdirSync(dirname(databasePath), { recursive: true });
-
-const sqlite = new DatabaseSync(databasePath);
-sqlite.exec('PRAGMA journal_mode = WAL');
-const db = drizzle(sqliteCallback, { schema: { locations } });
-await migrate(
-  db,
-  async (migrationQueries) => {
-    for (const query of migrationQueries) {
-      const trimmed = query.trim();
-      if (trimmed) sqlite.exec(trimmed);
-    }
-  },
-  { migrationsFolder: join(process.cwd(), 'backend', 'drizzle') },
-);
+const adapter = createDatabaseAdapter(resolveDatabaseConfig());
+const db = drizzle(adapter.query, adapter.batch, { schema: { locations } });
+await runMigrations(adapter, join(process.cwd(), 'backend', 'drizzle'));
 
 export async function listLocations(): Promise<LocationRecord[]> {
   return (
@@ -115,13 +101,13 @@ export async function deleteLocation(id: number): Promise<boolean> {
   return row !== undefined;
 }
 
-export function closeDatabase(): void {
-  sqlite.close();
+export async function closeDatabase(): Promise<void> {
+  await adapter.close();
 }
 
 export async function resetStore(): Promise<void> {
   await db.delete(locations).run();
-  sqlite.prepare("DELETE FROM sqlite_sequence WHERE name = 'locations'").run();
+  await adapter.query("DELETE FROM sqlite_sequence WHERE name = 'locations'", [], 'run');
 }
 
 function weatherToColumns(weather: WeatherSnapshot) {
@@ -174,26 +160,4 @@ function rowToRecord(row: LocationRow): LocationRecord {
       daily_forecast: row.dailyForecast,
     },
   };
-}
-
-async function sqliteCallback(
-  sql: string,
-  params: unknown[],
-  method: 'run' | 'all' | 'values' | 'get',
-): Promise<{ rows: unknown[] }> {
-  const statement = sqlite.prepare(sql);
-  const bindings = params as never[];
-  if (method === 'run') {
-    statement.run(...bindings);
-    return { rows: [] };
-  }
-  if (method === 'get') {
-    const row = statement.get(...bindings) as Record<string, unknown> | undefined;
-    return { rows: row ? Object.values(row) : (undefined as unknown as unknown[]) };
-  }
-  const rows = statement.all(...bindings) as Record<string, unknown>[];
-  if (method === 'values') {
-    return { rows: rows.map((row) => Object.values(row)) };
-  }
-  return { rows: rows.map((row) => Object.values(row)) };
 }

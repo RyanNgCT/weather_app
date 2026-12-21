@@ -61,7 +61,7 @@ describe('locations API', () => {
 
   afterAll(async () => {
     const { closeDatabase } = await import('../db.js');
-    closeDatabase();
+    await closeDatabase();
     await rm(tempDir, { recursive: true, force: true });
     vi.unstubAllEnvs();
   });

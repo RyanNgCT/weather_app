@@ -35,7 +35,7 @@ describe('server API', () => {
 
   afterAll(async () => {
     const { closeDatabase } = await import('./db.js');
-    closeDatabase();
+    await closeDatabase();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
     await rm(tempDir, { recursive: true, force: true });

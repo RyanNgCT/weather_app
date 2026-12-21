@@ -25,6 +25,7 @@
     "backend"
   ],
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "@vitejs/plugin-react": "^5.1.4",
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",

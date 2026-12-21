@@ -1,6 +1,6 @@
 ---
 title: Deployment and operations
-description: Host Weather Starter in one container with Turso, anonymous sessions, migrations, and rollback.
+description: Deploy Weather Starter with Vercel Containers and Turso.
 ---
 
 Weather Starter deploys as **one Vercel Container** backed by **one shared Turso database**.

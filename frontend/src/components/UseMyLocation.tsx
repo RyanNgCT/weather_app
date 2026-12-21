@@ -6,7 +6,7 @@ import type { ForecastArea } from '../types';
 import { CloseIcon } from './icons';
 
 export function UseMyLocation() {
-  const { createArea } = useStore();
+  const { createArea, isLoading } = useStore();
   const busy = useRef(false);
   const attempt = useRef(0);
   const button = useRef<HTMLButtonElement>(null);
@@ -53,7 +53,7 @@ export function UseMyLocation() {
   };
 
   const detect = async () => {
-    if (busy.current) return;
+    if (busy.current || isLoading) return;
     busy.current = true;
     const current = ++attempt.current;
     setPending(null);
@@ -123,7 +123,7 @@ export function UseMyLocation() {
         ref={button}
         type="button"
         onClick={() => void detect()}
-        disabled={progress !== null}
+        disabled={isLoading || progress !== null}
         className="weather-add-button flex w-full items-center justify-center rounded-2xl border border-line/15 bg-white/[0.07] px-3 py-2.5 text-sm font-medium text-ink/85 backdrop-blur-xl hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-60"
       >
         Use my location

@@ -20,7 +20,7 @@ function isSameArea(a: ForecastArea | null, b: ForecastArea) {
 }
 
 export function AddLocationForm() {
-  const { isAdding, setAdding, create, createArea, select } = useStore();
+  const { isAdding, setAdding, create, createArea, select, isLoading } = useStore();
   const [areas, setAreas] = useState<ForecastArea[] | null>(null);
   const [areasLoading, setAreasLoading] = useState(false);
   const [areasError, setAreasError] = useState<string | null>(null);
@@ -102,6 +102,7 @@ export function AddLocationForm() {
   }, [resetForm, setAdding]);
 
   const openForm = () => {
+    if (isLoading) return;
     setAdding(true);
     setFeedback('');
     setSubmitError(null);
@@ -189,7 +190,7 @@ export function AddLocationForm() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submittingRef.current) return;
+    if (submittingRef.current || isLoading) return;
 
     if (mode === 'area') {
       if (!selectedArea) {
@@ -264,7 +265,8 @@ export function AddLocationForm() {
           ref={addButtonRef}
           type="button"
           onClick={openForm}
-          className="weather-add-button flex w-full items-center justify-center gap-2 rounded-2xl border border-line/15 bg-white/[0.07] px-3 py-2.5 text-sm font-medium text-ink/85 backdrop-blur-xl hover:bg-white/[0.12]"
+          disabled={isLoading}
+          className="weather-add-button flex w-full items-center justify-center gap-2 rounded-2xl border border-line/15 bg-white/[0.07] px-3 py-2.5 text-sm font-medium text-ink/85 backdrop-blur-xl hover:bg-white/[0.12] disabled:cursor-wait disabled:opacity-60"
         >
           <PlusIcon />
           <span>Add Location</span>
@@ -519,7 +521,7 @@ export function AddLocationForm() {
           </button>
           <button
             type="submit"
-            disabled={submitting || (mode === 'area' && (!selectedArea || !loaded))}
+            disabled={submitting || isLoading || (mode === 'area' && (!selectedArea || !loaded))}
             className="weather-submit-button rounded-md bg-white/90 px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'Adding…' : 'Add'}

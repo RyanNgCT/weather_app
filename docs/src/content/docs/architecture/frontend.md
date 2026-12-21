@@ -22,7 +22,9 @@ flowchart TB
 The groups map to these components:
 
 - **Layout** also renders the header's `ThemeSelector`.
-- **Sidebar** contains `AddLocationForm`, `UseMyLocation`, and the `SidebarCard` list.
+- **Sidebar** contains `AddLocationForm`, `UseMyLocation`, the `RefreshAllLocations` bulk-refresh
+  control, and the `SidebarCard` list. `AddLocationForm` includes a clear button for its area search;
+  status messages in the sidebar forms use a shared dismiss button.
 - **Selected location dashboard** is `Hero`. It renders `ConditionCard`, `HourlyStrip`, and
   `TenDayForecast` for conditions and forecasts, `MapCard` for the map, and `TileGrid` for metrics.
   With no selected location, it shows an empty-state message and the map.
@@ -37,9 +39,9 @@ observations or ten days of forecast data.
 
 - Saved `locations` and the effective selected location ID.
 - Loading and add-form state.
-- IDs of the location currently being refreshed or deleted.
+- IDs of the location currently being refreshed or deleted, plus whether a bulk refresh is running.
 - The last action/load error.
-- `create`, `createArea`, `refresh`, and `remove` actions.
+- `create`, `createArea`, `refresh`, `refreshAll`, and `remove` actions.
 
 On mount, the store fetches `/api/locations` and selects the first record when available. Selection
 falls back to the first remaining location if the chosen ID no longer exists. Selection is not
@@ -50,17 +52,33 @@ record locally; on failure it attempts to resynchronize and rethrows so the card
 `createArea` selects an existing exact coordinate match and can recover from a 409 caused by
 another tab saving the same area.
 
+`refreshAll` refreshes only outdated locations. It sends concurrent `POST /api/locations/:id/refresh`
+requests through `Promise.allSettled`, reloads the list once afterward, and reports how many
+refreshes succeeded or failed. While it runs, single-location refresh is disabled.
+
 `frontend/src/api.ts` keeps all application requests relative to `/api`. Its helper parses JSON,
 returns `null` for 204, and throws `ApiRequestError` with an HTTP status and the server's `detail`
 message for non-success responses.
 
 The store's `error` state is not currently rendered as a global dashboard alert. Creation and
-deletion have component-level error messages, and geolocation has a live status message.
-Explicit-refresh failures retain the current data but do not have a dedicated visible error
-banner. Do not rely on one when diagnosing refresh behavior.
+deletion have component-level error messages, geolocation has a live status message, and the
+bulk-refresh control shows inline partial-failure feedback. Explicit single-location refresh
+failures retain the current data but do not have a dedicated visible error banner. Do not rely on
+one when diagnosing refresh behavior.
 
 `logInteraction` posts action events with `keepalive: true`; network rejection is ignored so logging
 does not block UI actions.
+
+## Freshness and bulk refresh
+
+`frontend/src/freshness.ts` owns staleness rules. `isLocationOutdated` marks a location outdated
+when its `source` is `not-refreshed`, its `observed_at` is missing or unparseable, or `observed_at`
+is more than 30 minutes old. `useNow` ticks every minute so freshness is re-evaluated as snapshots
+age.
+
+`RefreshAllLocations` reads that helper and renders only while at least one location is outdated.
+It shows a spinning progress state during the run and an inline, dismissible message when some
+locations could not be refreshed (successful refreshes are kept).
 
 ## Browser geolocation
 

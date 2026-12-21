@@ -6,13 +6,15 @@ description: Manage saved locations, read weather snapshots, and use the map and
 ## Add a location
 
 1. Choose **Add Location** in the sidebar.
-2. Search forecast areas by name, for example `Bish`, and choose a result such as **Bishan**.
+2. Search forecast areas by name, for example `Bish`, and choose a result such as **Bishan**. The
+   clear button in the search field resets the query.
 3. Choose **Add** and wait for the initial weather request.
 
 Selecting a result fills the area's coordinates into the **Enter coordinates** mode, where you can
 adjust them before saving. You can also choose **Enter coordinates** at any time to enter latitude
 and longitude manually instead of searching. If the area is already saved, the app selects the
-existing location and reports **Already saved: <area>** instead of creating a duplicate.
+existing location and reports **Already saved: <area>** instead of creating a duplicate. Status and
+feedback messages such as this one can be dismissed with their **X** button.
 
 Manual coordinates must be within latitude **1.1–1.5** and longitude **103.6–104.1**, inclusive.
 Saving exactly the same coordinate pair twice is rejected. Different coordinates may share a
@@ -77,6 +79,18 @@ Choose **Refresh** below the selected location's dashboard.
 Only that location's saved snapshot is replaced. National feed responses are reused for 60 seconds,
 so an immediate second refresh may return the same values. The app does not refresh on a timer
 or on every page load.
+
+### Refresh all outdated locations
+
+A **Refresh All Locations** button appears above the location list whenever at least one saved
+location is outdated. A location is outdated when its snapshot is older than 30 minutes, has never
+been refreshed, or has a missing or invalid timestamp. The button disappears once every saved
+location has a fresh snapshot.
+
+Choosing **Refresh All Locations** refreshes only the outdated locations, using the same per-location
+refresh request for each one. The selected location's **Refresh** button is disabled while this runs.
+If some locations fail to refresh, the successful ones are still updated and an inline feedback
+message reports the partial failure; the message can be dismissed with its **X** button.
 
 A cold refresh may be slower because the backend requests 11 feeds. Each HTTP 429 response is
 retried once after 10 seconds. If a provider request still fails, the previous snapshot remains.

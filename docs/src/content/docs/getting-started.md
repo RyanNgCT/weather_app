@@ -73,7 +73,7 @@ embeds Vite middleware for the React app. You do not need to start a second fron
 configure a cross-origin API URL.
 
 Database initialization creates the SQLite file and applies migrations automatically. Start with
-[Add Location](/guides/using-the-app/#add-a-location-manually) to save your first coordinate.
+[Add a location](/guides/using-the-app/#add-a-location) to save your first coordinate.
 
 ## Verify the running app
 

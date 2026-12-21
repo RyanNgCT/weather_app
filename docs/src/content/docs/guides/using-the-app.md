@@ -3,13 +3,18 @@ title: Using the app
 description: Manage saved locations, read weather snapshots, and use the map and themes.
 ---
 
-## Add a location manually
+## Add a location
 
 1. Choose **Add Location** in the sidebar.
-2. Enter latitude and longitude, for example `1.35` and `103.85`.
+2. Search forecast areas by name, for example `Bish`, and choose a result such as **Bishan**.
 3. Choose **Add** and wait for the initial weather request.
 
-Coordinates must be within latitude **1.1–1.5** and longitude **103.6–104.1**, inclusive.
+Selecting a result fills the area's coordinates into the **Enter coordinates** mode, where you can
+adjust them before saving. You can also choose **Enter coordinates** at any time to enter latitude
+and longitude manually instead of searching. If the area is already saved, the app selects the
+existing location and reports **Already saved: <area>** instead of creating a duplicate.
+
+Manual coordinates must be within latitude **1.1–1.5** and longitude **103.6–104.1**, inclusive.
 Saving exactly the same coordinate pair twice is rejected. Different coordinates may share a
 forecast-area name and are still separate locations.
 
@@ -29,7 +34,7 @@ nearest area's coordinates—not the device's precise position.
 - If that exact area coordinate is already saved, the app selects it instead of creating a
   duplicate.
 - Permission denial, unsupported browsers, a 15-second timeout, invalid accuracy, or coordinates
-  outside the supported bounds produce a message. You can still add coordinates manually.
+  outside the supported bounds produce a message. You can still add a location manually.
 
 Geolocation requires a browser context that permits it. Localhost origins normally work; if your
 browser requires HTTPS, set `PORTLESS_HTTPS=1` in the launching shell and use the printed HTTPS

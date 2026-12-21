@@ -6,6 +6,9 @@
   "scripts": {
     "prepare": "husky",
     "dev": "node scripts/dev.mjs",
+    "docs": "astro dev --root docs",
+    "docs:build": "astro build --root docs",
+    "docs:preview": "astro preview --root docs",
     "build": "npm run build -w frontend && tsc -p backend/tsconfig.json",
     "format": "prettier --write .",
     "lint": "eslint . --max-warnings 0",
@@ -33,11 +36,13 @@
     "vite": "^7.3.1"
   },
   "devDependencies": {
+    "@astrojs/starlight": "^0.43.3",
     "@eslint/js": "^9.39.5",
     "@types/express": "^4.17.21",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^22.10.2",
     "@types/supertest": "^7.2.0",
+    "astro": "^7.5.2",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^10.1.8",
@@ -46,6 +51,7 @@
     "globals": "^17.6.0",
     "husky": "^9.1.7",
     "prettier": "3.8.3",
+    "sharp": "^0.35.3",
     "supertest": "^7.2.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",

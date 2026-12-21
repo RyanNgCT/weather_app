@@ -1,6 +1,7 @@
 **/node_modules/
 **/dist/
 **/.vite/
+docs/.astro/
 **/coverage/
 backend/data/
 backend/logs/

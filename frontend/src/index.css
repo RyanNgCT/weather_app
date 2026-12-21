@@ -49,6 +49,10 @@ select:focus-visible {
   background: rgb(var(--weather-ink, 255 255 255) / 0.12);
 }
 
+.weather-message-dismiss:hover {
+  background: rgb(var(--weather-ink, 255 255 255) / 0.12);
+}
+
 .weather-area-results {
   border: 1px solid
     rgb(

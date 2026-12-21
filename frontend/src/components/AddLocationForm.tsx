@@ -269,14 +269,27 @@ export function AddLocationForm() {
           <PlusIcon />
           <span>Add Location</span>
         </button>
-        <p
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          className={feedback ? 'break-words text-xs text-ink/85' : 'sr-only'}
-        >
-          {feedback}
-        </p>
+        <div className={feedback ? 'flex items-start justify-between gap-2' : 'min-w-0'}>
+          <p
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className={feedback ? 'min-w-0 break-words text-xs text-ink/85' : 'sr-only'}
+          >
+            {feedback}
+          </p>
+          {feedback && (
+            <button
+              type="button"
+              aria-label="Dismiss message"
+              title="Dismiss"
+              onClick={() => setFeedback('')}
+              className="weather-message-dismiss flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-ink/60 hover:text-ink"
+            >
+              <CloseIcon className="h-3 w-3" />
+            </button>
+          )}
+        </div>
       </div>
     );
   }

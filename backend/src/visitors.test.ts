@@ -839,7 +839,7 @@ describe('anonymous browser sessions', () => {
 
       expect(weatherClient.getCurrentWeather).not.toHaveBeenCalled();
       expect(await readVisitors()).toEqual([]);
-      expect(await db.listLocations()).toEqual([]);
+      expect(await db.listLocations(1)).toEqual([]);
     });
 
     it('sets Cache-Control on malformed and oversized same-origin JSON bodies without changing error shape', async () => {
@@ -869,7 +869,7 @@ describe('anonymous browser sessions', () => {
 
       expect(weatherClient.getCurrentWeather).not.toHaveBeenCalled();
       expect(await readVisitors()).toEqual([]);
-      expect(await db.listLocations()).toEqual([]);
+      expect(await db.listLocations(1)).toEqual([]);
     });
 
     it('sets Cache-Control: private, no-store on every location API response including errors', async () => {
@@ -926,7 +926,7 @@ describe('anonymous browser sessions', () => {
       expect(response.headers['access-control-allow-origin']).toBeUndefined();
       expect(weatherClient.getCurrentWeather).not.toHaveBeenCalled();
       expect(await readVisitors()).toEqual([]);
-      expect(await db.listLocations()).toEqual([]);
+      expect(await db.listLocations(1)).toEqual([]);
     });
 
     it('protects delete and refresh with same-origin checks before reading or changing state', async () => {
@@ -945,7 +945,7 @@ describe('anonymous browser sessions', () => {
         .expect(403);
       expect(crossOriginDelete.body).toEqual({ detail: 'Cross-origin request rejected' });
       expect(crossOriginDelete.headers['set-cookie']).toBeUndefined();
-      expect(await db.getLocation(locationId)).not.toBeNull();
+      expect(await db.getLocation(1, locationId)).not.toBeNull();
 
       const crossOriginRefresh = await request(app)
         .post(`/api/locations/${locationId}/refresh`)
@@ -962,7 +962,7 @@ describe('anonymous browser sessions', () => {
         .expect(403);
       expect(crossSiteRefresh.body).toEqual({ detail: 'Cross-origin request rejected' });
 
-      const sameOriginHttpRefresh = await request(app)
+      const sameOriginHttpRefresh = await agent
         .post(`/api/locations/${locationId}/refresh`)
         .set('Host', 'localhost:3000')
         .set('Origin', 'http://localhost:3000')
@@ -971,7 +971,7 @@ describe('anonymous browser sessions', () => {
       expect(sameOriginHttpRefresh.headers['cache-control']).toBe('private, no-store');
       expect(weatherClient.getCurrentWeather).toHaveBeenCalledTimes(1);
 
-      const proxiedHttpsRefresh = await request(app)
+      const proxiedHttpsRefresh = await agent
         .post(`/api/locations/${locationId}/refresh`)
         .set('Host', 'weather.example.com')
         .set('X-Forwarded-Proto', 'https, http')
@@ -980,13 +980,13 @@ describe('anonymous browser sessions', () => {
       expect(proxiedHttpsRefresh.headers['cache-control']).toBe('private, no-store');
       expect(weatherClient.getCurrentWeather).toHaveBeenCalledTimes(2);
 
-      const sameOriginDelete = await request(app)
+      const sameOriginDelete = await agent
         .delete(`/api/locations/${locationId}`)
         .set('Host', 'localhost:3000')
         .set('Origin', 'http://localhost:3000')
         .expect(204);
       expect(sameOriginDelete.headers['cache-control']).toBe('private, no-store');
-      expect(await db.getLocation(locationId)).toBeNull();
+      expect(await db.getLocation(1, locationId)).toBeNull();
     });
 
     it.each([
@@ -1029,7 +1029,7 @@ describe('anonymous browser sessions', () => {
       expect(response.headers['set-cookie']).toBeUndefined();
       expect(weatherClient.getCurrentWeather).not.toHaveBeenCalled();
       expect(await readVisitors()).toEqual([]);
-      expect(await db.listLocations()).toEqual([]);
+      expect(await db.listLocations(1)).toEqual([]);
     });
 
     it('accepts same-origin and non-browser mutations', async () => {

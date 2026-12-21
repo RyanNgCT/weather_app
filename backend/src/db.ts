@@ -48,17 +48,32 @@ const adapter = createDatabaseAdapter(resolveDatabaseConfig());
 const db = drizzle(adapter.query, adapter.batch, { schema: { locations, visitors } });
 await runMigrations(adapter, join(process.cwd(), 'backend', 'drizzle'));
 
-export async function listLocations(): Promise<LocationRecord[]> {
+export async function listLocations(visitorId: number): Promise<LocationRecord[]> {
   return (
-    await db.select().from(locations).orderBy(desc(locations.createdAt), desc(locations.id)).all()
+    await db
+      .select()
+      .from(locations)
+      .where(eq(locations.visitorId, visitorId))
+      .orderBy(desc(locations.createdAt), desc(locations.id))
+      .all()
   ).map(rowToRecord);
 }
 
-export async function createLocation(latitude: number, longitude: number): Promise<LocationRecord> {
+export async function createLocation(
+  visitorId: number,
+  latitude: number,
+  longitude: number,
+): Promise<LocationRecord> {
   const duplicate = await db
     .select({ id: locations.id })
     .from(locations)
-    .where(and(eq(locations.latitude, latitude), eq(locations.longitude, longitude)))
+    .where(
+      and(
+        eq(locations.visitorId, visitorId),
+        eq(locations.latitude, latitude),
+        eq(locations.longitude, longitude),
+      ),
+    )
     .get();
 
   if (duplicate) {
@@ -72,6 +87,7 @@ export async function createLocation(latitude: number, longitude: number): Promi
   const row = await db
     .insert(locations)
     .values({
+      visitorId,
       latitude,
       longitude,
       createdAt,
@@ -83,26 +99,39 @@ export async function createLocation(latitude: number, longitude: number): Promi
   return rowToRecord(row);
 }
 
-export async function getLocation(id: number): Promise<LocationRecord | null> {
-  const row = await db.select().from(locations).where(eq(locations.id, id)).get();
+export async function getLocation(
+  visitorId: number,
+  locationId: number,
+): Promise<LocationRecord | null> {
+  const row = await db
+    .select()
+    .from(locations)
+    .where(and(eq(locations.id, locationId), eq(locations.visitorId, visitorId)))
+    .get();
   return row ? rowToRecord(row) : null;
 }
 
 export async function updateWeather(
-  id: number,
+  visitorId: number,
+  locationId: number,
   weather: WeatherSnapshot,
 ): Promise<LocationRecord | null> {
   const columns = weatherToColumns(weather);
-  const row = await db.update(locations).set(columns).where(eq(locations.id, id)).returning().get();
+  const row = await db
+    .update(locations)
+    .set(columns)
+    .where(and(eq(locations.id, locationId), eq(locations.visitorId, visitorId)))
+    .returning()
+    .get();
 
   return row ? rowToRecord(row) : null;
 }
 
-/** Deletes a location by id. Returns false when no such location exists. */
-export async function deleteLocation(id: number): Promise<boolean> {
+/** Deletes a location owned by the visitor. Returns false when missing or not owned. */
+export async function deleteLocation(visitorId: number, locationId: number): Promise<boolean> {
   const row = await db
     .delete(locations)
-    .where(eq(locations.id, id))
+    .where(and(eq(locations.id, locationId), eq(locations.visitorId, visitorId)))
     .returning({ id: locations.id })
     .get();
 
